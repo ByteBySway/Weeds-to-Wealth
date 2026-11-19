@@ -93,7 +93,7 @@ export const ReportPdfModal: React.FC<ReportPdfModalProps> = ({
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-emerald-400" />
             <span className="font-bold uppercase tracking-wider">
-              NCSC 2026-27 OFFICIAL RESEARCH & FORMULATION REPORT
+              OFFICIAL RESEARCH & FORMULATION REPORT
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -357,23 +357,23 @@ export const ReportPdfModal: React.FC<ReportPdfModalProps> = ({
               {t.pdfBiosecurityText}
             </p>
             <div className="mt-3 pt-2 border-t border-zinc-200 flex flex-wrap justify-between text-[10px] text-zinc-500">
-              <span>National Children's Science Congress 2026-27</span>
-              <span>Sub-Theme 5: Indigenous Knowledge Systems</span>
+              <span>Weeds to Wealth Biorefinery Platform</span>
+              <span>Indigenous Knowledge Systems (IKS)</span>
               <span>{t.pdfDocRef}</span>
             </div>
           </div>
 
-          {/* Signatures for NCSC Judges */}
+          {/* Signatures */}
           <div className="grid grid-cols-2 gap-8 mt-10 pt-6 border-t-2 border-zinc-900 font-mono text-xs">
             <div>
               <div className="border-b border-zinc-400 pb-8 mb-1"></div>
               <span className="font-bold text-zinc-900 block">{t.pdfSignInvestigator}</span>
-              <span className="text-[10px] text-zinc-500">KV Bhawanipatna Agritech Unit</span>
+              <span className="text-[10px] text-zinc-500">Agritech Research Unit</span>
             </div>
             <div className="text-right">
               <div className="border-b border-zinc-400 pb-8 mb-1"></div>
               <span className="font-bold text-zinc-900 block">{t.pdfSignEvaluator}</span>
-              <span className="text-[10px] text-zinc-500">Sub-Theme 5 (IKS) Jury Panel</span>
+              <span className="text-[10px] text-zinc-500">Agronomic Peer Review Panel</span>
             </div>
           </div>
 
@@ -382,7 +382,7 @@ export const ReportPdfModal: React.FC<ReportPdfModalProps> = ({
         {/* Modal Bottom Footer (Hidden on print) */}
         <div className="print:hidden bg-zinc-100 border-t border-zinc-300 p-4 flex flex-wrap justify-between items-center gap-3 font-mono text-xs">
           <span className="text-zinc-500">
-            PDF is generated as a vector A4 document ready for NCSC submission.
+            PDF is generated as a vector A4 document ready for field &amp; academic distribution.
           </span>
           <div className="flex items-center gap-2">
             <button

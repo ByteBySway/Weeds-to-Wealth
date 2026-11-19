@@ -1,8 +1,8 @@
 import React from 'react';
-import { FileText, BarChart3, Microscope } from 'lucide-react';
+import { BarChart3, Microscope } from 'lucide-react';
 
 interface FooterProps {
-  onOpenReport: (type: 'latex' | 'csv' | 'hussain') => void;
+  onOpenReport: (type: 'csv' | 'hussain') => void;
   onOpenIksMatrix?: () => void;
 }
 
@@ -26,14 +26,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReport, onOpenIksMatrix })
           )}
 
           <button
-            onClick={() => onOpenReport('latex')}
-            className="border border-zinc-400 bg-white px-4 py-2.5 hover:bg-zinc-100 flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-800 shadow-[2px_2px_0px_0px_rgba(161,161,170,1)] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
-          >
-            <FileText className="w-4 h-4 text-zinc-700" />
-            <span>📄 Download LaTeX Project Report</span>
-          </button>
-
-          <button
             onClick={() => onOpenReport('csv')}
             className="border border-zinc-400 bg-white px-4 py-2.5 hover:bg-zinc-100 flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-800 shadow-[2px_2px_0px_0px_rgba(161,161,170,1)] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer"
           >
@@ -51,7 +43,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReport, onOpenIksMatrix })
         </div>
 
         <div className="mt-8 pt-4 border-t border-zinc-200 text-xs font-mono text-zinc-600">
-          Developed for NCSC 2026-27 | Sub-Theme 5: IKS | KV Bhawanipatna
+          Vrikshayurveda Kunapajala Biorefinery | Indigenous Knowledge Systems (IKS) | Western Odisha
         </div>
       </div>
 
@@ -60,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReport, onOpenIksMatrix })
         <div className="flex items-center gap-3">
           <span className="text-zinc-900 font-bold">WEEDS TO WEALTH</span>
           <span>|</span>
-          <span>National Children's Science Congress (NCSC)</span>
+          <span>Vrikshayurveda Circular Agritech Initiative</span>
         </div>
         <div className="flex items-center gap-4">
           <span className="text-emerald-700 font-semibold flex items-center gap-1.5">

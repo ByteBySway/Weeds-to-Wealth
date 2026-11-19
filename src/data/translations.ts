@@ -3,7 +3,6 @@ import { LanguageCode } from '../types';
 export interface Translations {
   // Global & Navigation
   appName: string;
-  ncscBadge: string;
   tabDashboard: string;
   tabCalculator: string;
   tabProtocol: string;
@@ -172,7 +171,6 @@ export interface Translations {
 export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   EN: {
     appName: 'WEEDS TO WEALTH',
-    ncscBadge: 'NCSC 2026-27',
     tabDashboard: 'Dashboard',
     tabCalculator: 'Formulation Engine',
     tabProtocol: 'AI Scanner',
@@ -182,7 +180,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
 
     heroBadge: 'OPEN-SOURCE AGRI-CIRCULARITY ARCHITECTURE',
     heroHeadline: 'REPLACING SYNTHETIC NPK WITH TOXIC INVASIVE WEEDS.',
-    heroSubheadline: "Scaling Vrikshayurveda's Kunapajala for Mission LiFE. NCSC 2026-27 | Sub-Theme 5.",
+    heroSubheadline: "Scaling Vrikshayurveda's Kunapajala for Mission LiFE & Regenerative Agriculture.",
     heroDescription:
       'Reclaiming agro-ecological sovereignty through biochemical transformation of Parthenium hysterophorus. Converting noxious allelopathic bio-hazards into high-potency liquid bio-fertilizer at zero commercial expense.',
     heroExploreBtn: 'Explore 20-Day Protocol',
@@ -297,11 +295,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     rootDepthLabel: 'Deep Rooting Surface & Anchoring Depth',
     nutrientLeachingLabel: 'Nitrate Leaching / Runoff Waste',
 
-    pdfTitle: "NATIONAL CHILDREN'S SCIENCE CONGRESS (NCSC 2026-27)",
-    pdfSubtheme: 'SUB-THEME 5: INDIGENOUS KNOWLEDGE SYSTEMS (IKS) FOR SUSTAINABLE DEVELOPMENT',
+    pdfTitle: 'VRIKSHAYURVEDA KUNAPAJALA BIOREFINERY INITIATIVE',
+    pdfSubtheme: 'INDIGENOUS KNOWLEDGE SYSTEMS (IKS) FOR SUSTAINABLE DEVELOPMENT',
     pdfDossierHeader: 'WEEDS TO WEALTH: TECHNICAL RESEARCH & FORMULATION DOSSIER',
     pdfDossierDesc: 'Decentralized Bio-Conversion of Invasive Parthenium hysterophorus into Allelopathy-Free Organic Kunapajala',
-    pdfProjectStatus: 'NCSC Field Verified',
+    pdfProjectStatus: 'Regional Field Verified',
     pdfZone: 'Western Odisha (Kalahandi)',
     pdfReportDate: 'Report Date',
     pdfIksRef: "Surapala's Vrikshayurveda",
@@ -317,11 +315,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     pdfKunapaCol: 'Kunapajala Parity',
     pdfSynthCol: 'Synthetic Benchmark',
     pdfMechCol: 'Agronomic Bio-Mechanism / Benefit',
-    pdfSignInvestigator: 'Student Investigator Signature',
-    pdfSignEvaluator: 'NCSC Evaluator / Guide Teacher',
+    pdfSignInvestigator: 'Lead Investigator Signature',
+    pdfSignEvaluator: 'Agronomic Reviewer / Guide',
     pdfBiosecurityText:
       'Every foliar substrate ingested into community Kunapajala digesters undergoes automated Gemini Vision taxonomic verification. Substrates displaying non-target morphology (animals, pets, humans, or non-Parthenium species) are immediately rejected with 0.0% confidence to safeguard digester purity.',
-    pdfDocRef: 'Doc Ref: NCSC-W2W-2026-KLH-01 | Peer Verification: Hussain et al. (2017) | ICAR-DWR Guidelines',
+    pdfDocRef: 'Doc Ref: W2W-2026-KLH-01 | Peer Verification: Hussain et al. (2017) | ICAR-DWR Guidelines',
     pdfPrintPreviewBtn: 'Print / Ctrl+P',
     pdfDownloadBtn: 'Download PDF (.pdf)',
 
@@ -338,7 +336,6 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   },
   HI: {
     appName: 'खरपतवार से समृद्धि',
-    ncscBadge: 'एनसीएससी 2026-27',
     tabDashboard: 'डैशबोर्ड',
     tabCalculator: 'फॉर्मूलेशन इंजन',
     tabProtocol: 'एआई स्कैनर',
@@ -348,7 +345,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
 
     heroBadge: 'ओपन-सोर्स कृषि चक्रीयता वास्तुकला',
     heroHeadline: 'रासायनिक एनपीके को विषैले खरपतवार से बदलना।',
-    heroSubheadline: 'मिशन LiFE हेतु वृक्षायुर्वेद कुणपजल का विस्तार। एनसीएससी 2026-27 | उप-विषय 5।',
+    heroSubheadline: 'मिशन LiFE और सतत कृषि हेतु वृक्षायुर्वेद कुणपजल का विस्तार।',
     heroDescription:
       'पार्थेनियम हिस्टेरोफोरस (गाजर घास) के जैव-रासायनिक रूपांतरण द्वारा कृषि-पारिस्थितिकीय स्वायत्तता। शून्य व्यावसायिक लागत पर विषैले एलिलोपैथिक खरपतवार को उच्च-शक्ति तरल जैविक उर्वरक में बदलना।',
     heroExploreBtn: '20-दिवसीय प्रोटोकॉल देखें',
@@ -463,11 +460,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     rootDepthLabel: 'गहरी जड़ प्रणाली एवं मिट्टी में पकड़',
     nutrientLeachingLabel: 'नाइट्रेट रिसाव / अपवाह अपव्यय',
 
-    pdfTitle: 'राष्ट्रीय बाल विज्ञान कांग्रेस (एनसीएससी 2026-27)',
-    pdfSubtheme: 'उप-विषय 5: सतत विकास हेतु पारंपरिक ज्ञान प्रणाली (आईकेएस)',
+    pdfTitle: 'वृक्षायुर्वेद कुणपजल जैव-रिफाइनरी पहल',
+    pdfSubtheme: 'सतत विकास हेतु पारंपरिक ज्ञान प्रणाली (आईकेएस)',
     pdfDossierHeader: 'खरपतवार से समृद्धि: तकनीकी अनुसंधान एवं फॉर्मूलेशन रिपोर्ट',
     pdfDossierDesc: 'आक्रामक गाजर घास का विष-मुक्त जैविक कुणपजल खाद में विकेंद्रीकृत जैव-रूपांतरण',
-    pdfProjectStatus: 'एनसीएससी फील्ड सत्यापित',
+    pdfProjectStatus: 'क्षेत्रीय फील्ड सत्यापित',
     pdfZone: 'पश्चिमी ओडिशा (कालाहांडी)',
     pdfReportDate: 'रिपोर्ट दिनांक',
     pdfIksRef: 'सुरपाल कृत वृक्षायुर्वेद',
@@ -483,11 +480,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     pdfKunapaCol: 'कुणपजल स्तर',
     pdfSynthCol: 'रासायनिक मानक',
     pdfMechCol: 'कृषि लाभ एवं प्रभाव',
-    pdfSignInvestigator: 'विद्यार्थी शोधकर्ता हस्ताक्षर',
-    pdfSignEvaluator: 'एनसीएससी मूल्यांकनकर्ता / मार्गदर्शक शिक्षक',
+    pdfSignInvestigator: 'प्रमुख शोधकर्ता हस्ताक्षर',
+    pdfSignEvaluator: 'कृषि समीक्षक / मार्गदर्शक',
     pdfBiosecurityText:
       'कुणपजल डाइजेस्टर में उपयोग किए जाने वाले हर नमूने का जेमिनी विज़न एआई द्वारा स्वचालित वर्गीकरण सत्यापन किया जाता है। अवांछित नमूनों (पशु, पालतू जीव या गैर-पार्थेनियम प्रजातियों) को शुद्धता बनाए रखने हेतु तुरंत अस्वीकृत कर दिया जाता है।',
-    pdfDocRef: 'दस्तावेज़ संदर्भ: NCSC-W2W-2026-KLH-01 | सहकर्मी सत्यापन: हुसैन आदि (2017) | भाकृअनुप दिशानिर्देश',
+    pdfDocRef: 'दस्तावेज़ संदर्भ: W2W-2026-KLH-01 | सहकर्मी सत्यापन: हुसैन आदि (2017) | भाकृअनुप दिशानिर्देश',
     pdfPrintPreviewBtn: 'प्रिंट / Ctrl+P',
     pdfDownloadBtn: 'पीडीएफ डाउनलोड करें (.pdf)',
 
@@ -504,7 +501,6 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
   },
   OD: {
     appName: 'ଅନାବନା ଘାସରୁ ଧନ',
-    ncscBadge: 'ଏନସିଏସସି ୨୦୨୬-୨୭',
     tabDashboard: 'ଡ୍ୟାସବୋର୍ଡ',
     tabCalculator: 'ଫର୍ମୁଲେସନ ଇଞ୍ଜିନ',
     tabProtocol: 'ଏଆଇ ସ୍କାନର',
@@ -514,7 +510,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
 
     heroBadge: 'ମୁକ୍ତ କୃଷି-ଚକ୍ରୀୟ ପ୍ରଯୁକ୍ତି ବିଦ୍ୟା',
     heroHeadline: 'ବିଷାକ୍ତ କଂଗ୍ରେସ ଘାସରୁ ରାସାୟନିକ ଖତର ବିକଳ୍ପ।',
-    heroSubheadline: 'ମିଶନ LiFE ଅନ୍ତର୍ଗତ ବୃକ୍ଷାୟୁର୍ବେଦ କୁଣପଜଳର ପ୍ରୟୋଗ। ଏନସିଏସସି ୨୦୨୬-୨୭ | ଉପ-ପ୍ରସଙ୍ଗ ୫।',
+    heroSubheadline: 'ମିଶନ LiFE ଓ ସ୍ଥାୟୀ କୃଷି ଅନ୍ତର୍ଗତ ବୃକ୍ଷାୟୁର୍ବେଦ କୁଣପଜଳର ପ୍ରୟୋଗ।',
     heroDescription:
       'କଳାହାଣ୍ଡି ଜିଲ୍ଲାର କ୍ଷତିକାରକ ପାର୍ଥେନିୟମ (କଂଗ୍ରେସ ଘାସ)କୁ ଜୈବ-ରାସାୟନିକ ପଦ୍ଧତିରେ ପରିବର୍ତ୍ତନ କରି ଚାଷୀଙ୍କ ପାଇଁ ବିନା ଖର୍ଚ୍ଚରେ ଉତ୍କୃଷ୍ଟ ତରଳ ଜୈବିକ ସାର ପ୍ରସ୍ତୁତି।',
     heroExploreBtn: '୨୦-ଦିନିଆ ପଦ୍ଧତି ଦେଖନ୍ତୁ',
@@ -629,11 +625,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     rootDepthLabel: 'ଗଭୀର ଚେର ସଂପ୍ରସାରଣ ଓ ମାଟି ବନ୍ଧନ',
     nutrientLeachingLabel: 'ନାଇଟ୍ରେଟ ଅପଚୟ / ନଷ୍ଟ ପ୍ରତିଶତ',
 
-    pdfTitle: 'ଜାତୀୟ ଶିଶୁ ବିଜ୍ଞାନ କଂଗ୍ରେସ (ଏନସିଏସସି ୨୦୨୬-୨୭)',
-    pdfSubtheme: 'ଉପ-ପ୍ରସଙ୍ଗ ୫: ସ୍ଥାୟୀ ବିକାଶ ପାଇଁ ପାରମ୍ପରିକ ଜ୍ଞାନ କୌଶଳ (ଆଇକେଏସ)',
+    pdfTitle: 'ବୃକ୍ଷାୟୁର୍ବେଦ କୁଣପଜଳ ବାୟୋ-ରିଫାଇନାରୀ ଅଭିଯାନ',
+    pdfSubtheme: 'ସ୍ଥାୟୀ ବିକାଶ ପାଇଁ ପାରମ୍ପରିକ ଜ୍ଞାନ କୌଶଳ (ଆଇକେଏସ)',
     pdfDossierHeader: 'ଅନାବନା ଘାସରୁ ଧନ: ବୈଷୟିକ ଗବେଷଣା ଓ ଫର୍ମୁଲେସନ ରିପୋର୍ଟ',
     pdfDossierDesc: 'କଳାହାଣ୍ଡିର କ୍ଷତିକାରକ ପାର୍ଥେନିୟମରୁ ବିଷମୁକ୍ତ ଜୈବିକ କୁଣପଜଳ ପ୍ରସ୍ତୁତି',
-    pdfProjectStatus: 'ଏନସିଏସସି ଫିଲ୍ଡ ପ୍ରମାଣିତ',
+    pdfProjectStatus: 'ଆଞ୍ଚଳିକ ଫିଲ୍ଡ ପ୍ରମାଣିତ',
     pdfZone: 'ପଶ୍ଚିମ ଓଡ଼ିଶା (କଳାହାଣ୍ଡି)',
     pdfReportDate: 'ରିପୋର୍ଟ ତାରିଖ',
     pdfIksRef: 'ସୁରପାଳଙ୍କ ବୃକ୍ଷାୟୁର୍ବେଦ',
@@ -649,11 +645,11 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     pdfKunapaCol: 'କୁଣପଜଳ ମାତ୍ରା',
     pdfSynthCol: 'ରାସାୟନିକ ମାନକ',
     pdfMechCol: 'କୃଷି ଉପକାରିତା ଓ ଫଳାଫଳ',
-    pdfSignInvestigator: 'ଛାତ୍ର ଅନୁସନ୍ଧାନକାରୀଙ୍କ ଦସ୍ତଖତ',
-    pdfSignEvaluator: 'ଏନସିଏସସି ମୂଲ୍ୟାୟନକାରୀ / ମାର୍ଗଦର୍ଶକ ଶିକ୍ଷକ',
+    pdfSignInvestigator: 'ମୁଖ୍ୟ ଅନୁସନ୍ଧାନକାରୀଙ୍କ ଦସ୍ତଖତ',
+    pdfSignEvaluator: 'କୃଷି ସମୀକ୍ଷକ / ମାର୍ଗଦର୍ଶକ',
     pdfBiosecurityText:
       'କୁଣପଜଳ ପ୍ରସ୍ତୁତି ଗାତରେ ପକାଯାଉଥିବା ପ୍ରତ୍ୟେକ ପତ୍ର ନମୁନାର ଜେମିନି ଭିଜନ ଏଆଇ ଦ୍ୱାରା ଯାଞ୍ଚ କରାଯାଏ। ଅନ୍ୟ କୌଣସି ଜୀବଜନ୍ତୁ କିମ୍ବା ଅନୁପଯୁକ୍ତ ଉଦ୍ଭିଦ ନମୁନାକୁ ତୁରନ୍ତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।',
-    pdfDocRef: 'ନଥି ସଂଖ୍ୟା: NCSC-W2W-2026-KLH-01 | ବିଶେଷଜ୍ଞ ସ୍ୱୀକୃତି: ହୁସେନ ପ୍ରମୁଖ (୨୦୧୭) | ଆଇସିଏଆର ନିର୍ଦ୍ଦେଶାବଳୀ',
+    pdfDocRef: 'ନଥି ସଂଖ୍ୟା: W2W-2026-KLH-01 | ବିଶେଷଜ୍ଞ ସ୍ୱୀକୃତି: ହୁସେନ ପ୍ରମୁଖ (୨୦୧୭) | ଆଇସିଏଆର ନିର୍ଦ୍ଦେଶାବଳୀ',
     pdfPrintPreviewBtn: 'ପ୍ରିଣ୍ଟ / Ctrl+P',
     pdfDownloadBtn: 'ପିଡିଏଫ ଡାଉନଲୋଡ (.pdf)',
 

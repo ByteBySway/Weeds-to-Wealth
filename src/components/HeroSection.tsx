@@ -7,7 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 interface HeroSectionProps {
   onNavigate: (tab: ActiveTab) => void;
-  onOpenReport: (type: 'latex' | 'csv' | 'hussain') => void;
+  onOpenReport: (type: 'csv' | 'hussain') => void;
   onOpenIksMatrix?: () => void;
 }
 

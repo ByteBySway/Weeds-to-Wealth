@@ -39,7 +39,7 @@
   }
 }
 
-/* Optimized Print Layout for NCSC Report Dossier */
+/* Optimized Print Layout for Technical Report Dossier */
 @media print {
   body {
     background: #ffffff !important;

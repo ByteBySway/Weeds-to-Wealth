@@ -14,7 +14,7 @@ import { LanguageProvider } from './context/LanguageContext';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [modalType, setModalType] = useState<'latex' | 'csv' | 'hussain' | null>(null);
+  const [modalType, setModalType] = useState<'csv' | 'hussain' | null>(null);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState<boolean>(false);
   const [isIksModalOpen, setIsIksModalOpen] = useState<boolean>(false);
   const [farmAcres, setFarmAcres] = useState<number>(2.5);

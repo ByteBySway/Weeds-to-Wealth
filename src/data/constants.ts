@@ -218,7 +218,7 @@ export const HUSSAIN_2017_VALIDATION = {
   ]
 };
 
-export const LATEX_REPORT_CONTENT = `% NCSC 2026-27 | Sub-Theme 5: Indigenous Knowledge Systems (IKS)
+export const LATEX_REPORT_CONTENT = `% Weeds to Wealth | Indigenous Knowledge Systems (IKS) Research Paper
 \\documentclass[11pt,a4paper]{article}
 \\usepackage[margin=1in]{geometry}
 \\usepackage{amsmath,amssymb}
@@ -226,7 +226,7 @@ export const LATEX_REPORT_CONTENT = `% NCSC 2026-27 | Sub-Theme 5: Indigenous Kn
 \\usepackage{hyperref}
 
 \\title{\\textbf{WEEDS TO WEALTH: Biochemical Valorization of Parthenium hysterophorus via Vrikshayurvedic Kunapajala Bio-fermentation}}
-\\author{KV Bhawanipatna Research Cohort \\\\ NCSC 2026-27 | Sub-Theme 5: Indigenous Knowledge Systems (IKS)}
+\\author{Weeds to Wealth Research Cohort \\\\ Indigenous Knowledge Systems (IKS) | Regenerative Agriculture}
 \\date{September 2026}
 
 \\begin{document}

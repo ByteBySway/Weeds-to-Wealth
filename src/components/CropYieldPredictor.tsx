@@ -278,7 +278,7 @@ export const CropYieldPredictor: React.FC<CropYieldPredictorProps> = ({ currentA
         <span>
           <strong>Field Trial Telemetry:</strong> {crop.fieldTrialNote}
         </span>
-        <span className="font-bold text-emerald-800 text-[11px]">NCSC Regional Validated</span>
+        <span className="font-bold text-emerald-800 text-[11px]">Regional Field Validated</span>
       </div>
     </div>
   );

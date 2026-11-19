@@ -8,10 +8,9 @@ interface PartheniumLogoProps {
 }
 
 /**
- * Official "Weeds to Wealth" NCSC Winning Logo:
+ * Official "Weeds to Wealth" Logo:
  * Vibrant botanical green serrated Parthenium hysterophorus leaf
  * enclosing a precision white scientific Erlenmeyer flask cutout in the center.
- * Exact 1:1 vector recreation of the official competition logo.
  */
 export const PartheniumLogo: React.FC<PartheniumLogoProps> = ({
   className = 'w-9 h-9',
@@ -28,7 +27,7 @@ export const PartheniumLogo: React.FC<PartheniumLogoProps> = ({
       style={style}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
-      aria-label="Weeds to Wealth NCSC Winning Logo"
+      aria-label="Weeds to Wealth Logo"
     >
       {/* Symmetrical Parthenium Hysterophorus Bipinnatifid Leaf Silhouette */}
       <path

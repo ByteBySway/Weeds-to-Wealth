@@ -4,16 +4,83 @@ import { GeminiScanResult } from '../types';
 import { SAMPLE_PARTHENIUM_LEAF_BASE64, SAMPLE_NON_TARGET_PET_BASE64 } from '../data/constants';
 import { useLanguage } from '../context/LanguageContext';
 
+/**
+ * Downscales large phone camera photos (e.g. 4000x3000 JPEG/PNG/WebP) to max 1600px
+ * and normalizes them to JPEG for fast, reliable Gemini Vision scanning.
+ * Preserves SVGs untouched.
+ */
+async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeType: string }> {
+  const readAsDataUrl = (f: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (event) => resolve(event.target?.result as string);
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.readAsDataURL(f);
+    });
+
+  const rawDataUrl = await readAsDataUrl(file);
+
+  if (file.type === 'image/svg+xml') {
+    return { dataUrl: rawDataUrl, mimeType: 'image/svg+xml' };
+  }
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const imageEl = new Image();
+      imageEl.onload = () => resolve(imageEl);
+      imageEl.onerror = () => reject(new Error('Image decode failed'));
+      imageEl.src = rawDataUrl;
+    });
+
+    const maxDim = 1600;
+    let { naturalWidth: width, naturalHeight: height } = img;
+    const needsResize = width > maxDim || height > maxDim;
+    const isStandardRaster = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+
+    if (!needsResize && isStandardRaster && file.size <= 3 * 1024 * 1024) {
+      return { dataUrl: rawDataUrl, mimeType: file.type };
+    }
+
+    if (needsResize) {
+      const scale = Math.min(maxDim / width, maxDim / height);
+      width = Math.round(width * scale);
+      height = Math.round(height * scale);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return { dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' };
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    return { dataUrl: compressedDataUrl, mimeType: 'image/jpeg' };
+  } catch {
+    // Fallback to raw data URL if browser cannot decode format into canvas
+    return { dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' };
+  }
+}
+
 export const BiosecurityScanner: React.FC = () => {
   const { t } = useLanguage();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [lastPayload, setLastPayload] = useState<{ dataUrl: string; mimeType: string } | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanResult, setScanResult] = useState<GeminiScanResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const processAndScanImage = async (base64Image: string, mimeType: string = 'image/jpeg') => {
     setIsScanning(true);
     setScanResult(null);
+    setScanError(null);
+    setLastPayload({ dataUrl: base64Image, mimeType });
 
     try {
       const response = await fetch('/api/scan-leaf', {
@@ -23,83 +90,80 @@ export const BiosecurityScanner: React.FC = () => {
         },
         body: JSON.stringify({
           imageBase64: base64Image,
-          mimeType: mimeType,
+          mimeType,
         }),
       });
 
+      const payload = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        throw new Error(`Server returned error code ${response.status}`);
+        throw new Error(
+          payload?.error || `Scanner service returned HTTP ${response.status}. Please retry.`
+        );
       }
 
-      const data: GeminiScanResult = await response.json();
-      setScanResult(data);
+      if (!payload || !payload.status) {
+        throw new Error('Unexpected response from vision verification server. Please retry.');
+      }
+
+      setScanResult(payload as GeminiScanResult);
     } catch (err: any) {
       console.error('Scan error:', err);
-      // Strict safety: default to REJECTED_INVALID on any error
-      setScanResult({
-        status: 'REJECTED_INVALID',
-        confidence: 0.0,
-        toxin_level: 'N/A - Ineligible Specimen',
-        notes: '⚠️ REJECTED: Specimen is not Parthenium hysterophorus. Ineligible for Kunapajala processing.',
-        verified: false,
-        speciesName: 'REJECTED (Non-Target / Ineligible)',
-        commonName: 'Verification processing failed',
-        rejectionReason:
-          '⚠️ REJECTED: Specimen is not Parthenium hysterophorus. Ineligible for Kunapajala processing.',
-        toxinProfile: {
-          partheninLevel: 'N/A - Ineligible Specimen',
-          hydrolysisSafety: 'REJECTED: Ineligible for bio-conversion',
-          toxicAlkaloidDegradation: 'N/A - Process aborted',
-        },
-        biochemicalFindings:
-          'Morphological biosecurity analysis could not verify Parthenium hysterophorus taxonomic characteristics. Specimen rejected for biosecurity compliance.',
-        anaerobicSuitability: 'REJECTED. Ineligible for anaerobic Kunapajala processing.',
-      });
+      setScanError(
+        err?.message ||
+          'Could not connect to the AI Vision scanner. Please check your connection and retry.'
+      );
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const handleFileSelected = async (file: File) => {
+    setScanError(null);
+    setScanResult(null);
+    try {
+      const prepared = await prepareImageForScan(file);
+      setImagePreview(prepared.dataUrl);
+      await processAndScanImage(prepared.dataUrl, prepared.mimeType);
+    } catch (err: any) {
+      setScanError(err?.message || 'Unable to process the selected image file.');
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      setImagePreview(base64);
-      processAndScanImage(base64, file.type || 'image/jpeg');
-    };
-    reader.readAsDataURL(file);
+    void handleFileSelected(file);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string;
-      setImagePreview(base64);
-      processAndScanImage(base64, file.type || 'image/jpeg');
-    };
-    reader.readAsDataURL(file);
+    void handleFileSelected(file);
   };
 
   const handleUseSampleSpecimen = () => {
     setImagePreview(SAMPLE_PARTHENIUM_LEAF_BASE64);
-    processAndScanImage(SAMPLE_PARTHENIUM_LEAF_BASE64, 'image/svg+xml');
+    void processAndScanImage(SAMPLE_PARTHENIUM_LEAF_BASE64, 'image/svg+xml');
   };
 
   const handleUseSampleNonTarget = () => {
     setImagePreview(SAMPLE_NON_TARGET_PET_BASE64);
-    processAndScanImage(SAMPLE_NON_TARGET_PET_BASE64, 'image/svg+xml');
+    void processAndScanImage(SAMPLE_NON_TARGET_PET_BASE64, 'image/svg+xml');
+  };
+
+  const handleRetry = () => {
+    if (lastPayload) {
+      void processAndScanImage(lastPayload.dataUrl, lastPayload.mimeType);
+    }
   };
 
   const handleReset = () => {
     setImagePreview(null);
+    setLastPayload(null);
     setScanResult(null);
+    setScanError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -135,7 +199,7 @@ export const BiosecurityScanner: React.FC = () => {
           Taxonomic AI Verification Engine
         </h3>
         <p className="text-xs text-zinc-600 mb-6 max-w-md mx-auto leading-relaxed">
-          Drop foliage photo here or select file. The Gemini Vision API detects alternate bipinnatifid leaf dissection, glandular trichomes, and enforces zero-tolerance biosecurity rejection on non-target specimens.
+          Drop a field photo of Parthenium foliage here or select a file. The Gemini Vision API verifies alternate bipinnatifid leaf dissection, glandular trichomes, and tiny white star-like flower heads while rejecting non-target specimens.
         </p>
 
         {/* Hidden File Input */}
@@ -155,7 +219,7 @@ export const BiosecurityScanner: React.FC = () => {
               <img
                 src={imagePreview}
                 alt="Uploaded Leaf Specimen"
-                className="max-h-48 max-w-full object-contain mx-auto"
+                className="max-h-56 max-w-full object-contain mx-auto"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -166,7 +230,7 @@ export const BiosecurityScanner: React.FC = () => {
         )}
 
         {/* Idle Actions */}
-        {!isScanning && !scanResult && (
+        {!isScanning && !scanResult && !scanError && (
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
@@ -204,11 +268,49 @@ export const BiosecurityScanner: React.FC = () => {
           <div className="py-8">
             <div className="inline-flex items-center gap-3 bg-zinc-900 border border-zinc-950 px-6 py-4 font-mono text-sm text-emerald-400 shadow-[4px_4px_0px_0px_rgba(16,185,129,1)]">
               <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent animate-spin"></div>
-              <span className="font-bold tracking-wider">Running Gemini Vision Biosecurity Scan...</span>
+              <span className="font-bold tracking-wider">{t.scanningText}</span>
             </div>
             <p className="text-xs font-mono text-zinc-500 mt-3">
-              Taxonomic feature extraction in progress: analyzing bipinnatifid foliar margin, glandular trichomes & Parthenin markers...
+              Taxonomic feature extraction in progress: analyzing bipinnatifid foliar margin, glandular trichomes &amp; Parthenin markers...
             </p>
+          </div>
+        )}
+
+        {/* Technical / API Error State (Distinct from Botanical Rejection) */}
+        {scanError && !isScanning && (
+          <div className="mt-4">
+            <div className="bg-amber-50 border-2 border-amber-500 text-amber-950 font-mono p-5 text-left shadow-[4px_4px_0px_0px_rgba(217,119,6,0.25)]">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+                <div className="w-full">
+                  <span className="text-[11px] uppercase tracking-widest text-amber-800 block font-bold mb-1">
+                    VISION SERVICE ERROR — SCAN INCOMPLETE
+                  </span>
+                  <p className="text-xs sm:text-sm text-amber-950 leading-relaxed font-semibold">
+                    {scanError}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {lastPayload && (
+                <button
+                  onClick={handleRetry}
+                  className="text-xs font-mono text-white bg-zinc-900 hover:bg-zinc-800 flex items-center gap-1.5 px-4 py-2 border border-zinc-950 cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Scan</span>
+                </button>
+              )}
+              <button
+                onClick={handleReset}
+                className="text-xs font-mono text-zinc-700 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-2 border border-zinc-400 bg-white hover:bg-zinc-50 cursor-pointer shadow-sm"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t.scannerResetBtn}</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -235,13 +337,19 @@ export const BiosecurityScanner: React.FC = () => {
 
                   {/* Mandated stark warning box message */}
                   <div className="p-3.5 bg-red-100/90 border border-red-300 font-mono text-xs sm:text-sm text-red-900 font-bold mb-3 leading-relaxed">
-                    ⚠️ REJECTED: Specimen is not Parthenium hysterophorus. Ineligible for Kunapajala processing.
+                    {t.rejectedBoxText}
                   </div>
 
                   {/* Scientific Details Grid */}
                   <div className="space-y-2 text-xs sm:text-sm text-red-800">
+                    {scanResult.commonName && (
+                      <p className="leading-relaxed">
+                        <strong className="font-mono text-red-950">Detected Subject:</strong>{' '}
+                        {scanResult.commonName}
+                      </p>
+                    )}
                     <p className="leading-relaxed">
-                      <strong className="font-mono text-red-950">Notes & Morphology:</strong>{' '}
+                      <strong className="font-mono text-red-950">Notes &amp; Morphology:</strong>{' '}
                       {scanResult.notes ||
                         'Specimen failed morphological biosecurity inspection. Does not exhibit Parthenium hysterophorus bipinnatifid leaf dissection or glandular trichomes.'}
                     </p>
@@ -295,7 +403,7 @@ export const BiosecurityScanner: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 mt-1 sm:mt-0">
                       <span className="font-mono text-xs bg-emerald-700 text-white px-3 py-1 font-bold shadow-xs">
-                        Confidence: {scanResult.confidence > 0 ? scanResult.confidence : 99.4}%
+                        Confidence: {scanResult.confidence > 0 ? scanResult.confidence.toFixed(1) : '99.4'}%
                       </span>
                       <span className="font-mono text-[10px] bg-zinc-900 text-emerald-400 px-2 py-1 font-bold border border-emerald-600 hidden sm:inline-block">
                         VERIFIED_TARGET
@@ -311,7 +419,7 @@ export const BiosecurityScanner: React.FC = () => {
                     </div>
                     <div className="text-[11px] text-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                       <div>
-                        <strong className="text-zinc-900">Parthenin Hydrolysis:</strong> Cleaved to non-toxic parthenic acid & humic derivatives
+                        <strong className="text-zinc-900">Parthenin Hydrolysis:</strong> Cleaved to non-toxic parthenic acid &amp; humic derivatives
                       </div>
                       <div>
                         <strong className="text-zinc-900">Allergenic Risk:</strong> 0.00% contact dermatitis hazard after Day 20 anaerobic digestion
@@ -347,7 +455,7 @@ export const BiosecurityScanner: React.FC = () => {
 
                   <div className="mt-4 pt-3 border-t border-emerald-200/80 flex flex-wrap items-center justify-between text-[11px] font-mono text-emerald-800 gap-2">
                     <span>Parthenin Toxicity: Neutralized in 20-Day Fermentation</span>
-                    <span>Sub-Theme 5: IKS Protocol Verified</span>
+                    <span>Vrikshayurveda IKS Protocol Verified</span>
                   </div>
                 </div>
               </div>
@@ -369,4 +477,3 @@ export const BiosecurityScanner: React.FC = () => {
     </section>
   );
 };
-

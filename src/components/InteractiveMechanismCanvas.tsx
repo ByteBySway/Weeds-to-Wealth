@@ -674,7 +674,7 @@ export const InteractiveMechanismCanvas: React.FC = () => {
 
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-emerald-900 font-bold bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-[11px] shadow-xs">
-                ICAR-IIOR / NCSC 2026-27 AGRONOMIC VALIDATION
+                ICAR-IIOR AGRONOMIC VALIDATION
               </span>
             </div>
           </div>
@@ -737,7 +737,7 @@ export const InteractiveMechanismCanvas: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   {[
                     { rate: 5, label: '5% Foliar', hint: 'Maintenance spray' },
-                    { rate: 10, label: '10% Standard', hint: 'Optimal NCSC' },
+                    { rate: 10, label: '10% Standard', hint: 'Optimal Rate' },
                     { rate: 15, label: '15% Drench', hint: 'Root-zone boost' },
                     { rate: 20, label: '20% Furrow', hint: 'Basal seed dip' },
                   ].map((item) => (
@@ -1404,7 +1404,7 @@ export const InteractiveMechanismCanvas: React.FC = () => {
               </span>
             </div>
             <div className="shrink-0 text-emerald-800 font-bold bg-white px-2 py-1 border border-zinc-200 text-[10px]">
-              NCSC 2026-27 SUB-THEME 5
+              IKS VRIKSHAYURVEDA PROTOCOL
             </div>
           </div>
         </div>

@@ -244,7 +244,7 @@ export const SupplyGeoMap: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-2 border border-emerald-500/40 bg-emerald-950/50 px-2.5 py-1 text-xs font-mono text-emerald-400 font-semibold mb-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>GEO_INTELLIGENCE // NCSC REGIONAL ERADICATION GRID</span>
+              <span>GEO_INTELLIGENCE // REGIONAL ERADICATION GRID</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white uppercase font-mono">
               {t.supplyMapTitle}
@@ -1058,7 +1058,7 @@ export const SupplyGeoMap: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-zinc-800 text-[10px] text-zinc-500 text-center">
-              NCSC 2026-27 Sub-Theme 5: Indigenous Knowledge Systems
+              Indigenous Knowledge Systems (IKS) | Mission LiFE Regional Grid
             </div>
           </div>
         </div>

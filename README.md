@@ -1,7 +1,6 @@
 # Weeds to Wealth: Vrikshayurveda Kunapajala Biorefinery
 
-> **National Children's Science Congress (NCSC) 2026–27 | Focal Theme: Understanding Ecosystem for Health and Well-being**  
-> **Sub-Theme 5: Technological Innovation for Ecosystem and Health**  
+> **Vrikshayurveda Indigenous Knowledge Systems (IKS) | Circular Agro-Ecology & Mission LiFE**  
 > *Transforming Toxic Invasive Parthenium hysterophorus into High-Value Organic Liquid Bio-Fertilizer via Ancient Indian Botanical Fermentation.*
 
 ---
@@ -25,7 +24,7 @@
 - **Vrikshayurveda Formulation Engine**: Dynamic batch recipe calculator scaling weed biomass, cow dung, curd, jaggery, and water ratios based on farm acreage and target application mode.
 - **20-Day Fermentation Telemetry Log**: Day-by-day biochemical telemetry (pH, redox potential, dissolved ammonia, ambient gas flux) mapping microbial consortium succession.
 - **Nutrient Parity & Cost-Savings Matrix**: Direct laboratory benchmarks comparing Kunapajala against commercial synthetic NPK, including D3-powered multi-year financial and carbon offset models.
-- **Open-Science Verification Repository**: Open-access data downloads, laboratory protocols, chromatograms (HPLC-MS data), and reproducible NCSC research citations.
+- **Open-Science Verification Repository**: Open-access data downloads, laboratory protocols, chromatograms (HPLC-MS data), and reproducible agronomic research citations.
 - **Trilingual Accessibility**: Full interface localization across English, Hindi (हिन्दी), and Odia (ଓଡ଼ିଆ).
 
 ---
@@ -110,11 +109,11 @@ npm start
 
 1. Surapala. *Vrikshayurveda* (c. 1000 CE), verses on *Kunapajala* preparation and plant therapeutics.
 2. ICAR-National Research Centre for Weed Science (ICAR-DWR), Jabalpur. *Management and Utilization of Parthenium hysterophorus*.
-3. National Children's Science Congress (NCSC) 2026–27 Activity Guidebook: Focal Theme *Understanding Ecosystem for Health and Well-being*.
+3. Hussain et al. (2017). Toxicological validation and anaerobic lactone hydrolysis of *Parthenium hysterophorus* allelochemicals.
 4. Kalahandi District Agricultural Strategy (Western Odisha): Mission LiFE (Lifestyle for Environment) Circular Economy Case Study.
 
 ---
 
 ## License
 
-MIT License — Open-Science Educational & Agronomic Research under NCSC 2026–27.
+MIT License — Open-Science Educational & Agronomic Research.

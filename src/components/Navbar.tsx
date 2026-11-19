@@ -29,22 +29,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="bg-white border-b border-zinc-300 px-3 sm:px-5 py-2 sticky top-0 z-50 shadow-2xs print:hidden">
       <div className="flex items-center justify-between gap-3 sm:gap-6 w-full">
-        {/* Left Section: Brand Logo + Title + NCSC 2026-27 Badge */}
+        {/* Left Section: Brand Logo + Title */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Parthenium Leaf Logo */}
           <div className="shrink-0 flex items-center justify-center">
             <PartheniumLogo className="w-6 h-6 sm:w-7 sm:h-7 hover:scale-105 transition-transform" />
           </div>
 
-          {/* Title & Badge */}
+          {/* Title */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2">
             <span className="font-mono text-sm sm:text-base font-black tracking-tight text-zinc-950 uppercase whitespace-nowrap">
               {t.appName}
             </span>
-
-            <div className="border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-zinc-600 text-[9px] sm:text-xs font-medium whitespace-nowrap w-fit">
-              {t.ncscBadge}
-            </div>
           </div>
         </div>
 
@@ -106,7 +102,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenPdfReport}
               className="bg-[#0f1f18] hover:bg-[#183126] text-white border border-zinc-800 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-mono font-bold flex items-center gap-1 active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap"
-              title="Export NCSC Research & Formulation Evaluation Dossier"
+              title="Export Research & Formulation Evaluation Dossier"
             >
               <Printer className="w-2.5 h-2.5 text-emerald-400" />
               <span>{t.exportPdfBtn}</span>

@@ -1,31 +1,17 @@
-import React, { useState } from 'react';
-import { Download, FileText, BarChart3, Microscope, X, Copy, Check } from 'lucide-react';
+import React from 'react';
+import { Download, BarChart3, Microscope } from 'lucide-react';
 import {
-  LATEX_REPORT_CONTENT,
   generateBiomassCSV,
   HUSSAIN_2017_VALIDATION,
-  LAB_TRIAL_COHORTS,
 } from '../data/constants';
 
 interface OpenScienceModalProps {
-  type: 'latex' | 'csv' | 'hussain' | null;
+  type: 'csv' | 'hussain' | null;
   onClose: () => void;
 }
 
 export const OpenScienceModal: React.FC<OpenScienceModalProps> = ({ type, onClose }) => {
-  const [copied, setCopied] = useState<boolean>(false);
-
   if (!type) return null;
-
-  const handleDownloadLatex = () => {
-    const blob = new Blob([LATEX_REPORT_CONTENT], { type: 'text/x-tex;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Weeds_to_Wealth_NCSC_2026_IKS_Report.tex';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
 
   const handleDownloadCSV = () => {
     const csvContent = generateBiomassCSV();
@@ -38,12 +24,6 @@ export const OpenScienceModal: React.FC<OpenScienceModalProps> = ({ type, onClos
     URL.revokeObjectURL(url);
   };
 
-  const handleCopyLatex = () => {
-    navigator.clipboard.writeText(LATEX_REPORT_CONTENT);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-3 sm:p-6 z-50 backdrop-blur-xs">
       <div className="bg-white border-2 border-zinc-900 max-w-3xl w-full max-h-[90vh] flex flex-col shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
@@ -51,12 +31,6 @@ export const OpenScienceModal: React.FC<OpenScienceModalProps> = ({ type, onClos
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-300 bg-zinc-50">
           <div className="flex items-center gap-2 font-mono text-sm font-bold text-zinc-900 uppercase">
-            {type === 'latex' && (
-              <>
-                <FileText className="w-4 h-4 text-emerald-700" />
-                <span>LaTeX Academic Project Report (NCSC 2026-27)</span>
-              </>
-            )}
             {type === 'csv' && (
               <>
                 <BarChart3 className="w-4 h-4 text-emerald-700" />
@@ -81,17 +55,6 @@ export const OpenScienceModal: React.FC<OpenScienceModalProps> = ({ type, onClos
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 font-mono text-xs text-zinc-800 space-y-4">
-          {type === 'latex' && (
-            <div>
-              <p className="text-zinc-600 mb-3 font-sans text-sm">
-                Complete formatted LaTeX source code for the NCSC Sub-Theme 5 submission paper, containing equations, methodology, and statistical rigor proofs.
-              </p>
-              <pre className="bg-zinc-900 text-zinc-100 p-4 border border-zinc-700 overflow-x-auto text-[11px] leading-relaxed max-h-96 selection:bg-emerald-700 selection:text-white">
-                {LATEX_REPORT_CONTENT}
-              </pre>
-            </div>
-          )}
-
           {type === 'csv' && (
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-3 border-b border-zinc-200 gap-2 font-sans">
@@ -173,29 +136,10 @@ export const OpenScienceModal: React.FC<OpenScienceModalProps> = ({ type, onClos
         {/* Modal Footer Controls */}
         <div className="px-6 py-4 border-t border-zinc-300 bg-zinc-50 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] font-mono text-zinc-500">
-            NCSC 2026-27 Open-Access Repository
+            Weeds to Wealth Open-Access Repository
           </div>
 
           <div className="flex items-center gap-2">
-            {type === 'latex' && (
-              <>
-                <button
-                  onClick={handleCopyLatex}
-                  className="px-3 py-2 border border-zinc-300 hover:bg-zinc-200 font-mono text-xs flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copied' : 'Copy Code'}</span>
-                </button>
-                <button
-                  onClick={handleDownloadLatex}
-                  className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs flex items-center gap-1.5 font-bold cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download .tex File</span>
-                </button>
-              </>
-            )}
-
             {type === 'csv' && (
               <button
                 onClick={handleDownloadCSV}

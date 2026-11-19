@@ -144,7 +144,7 @@ export const IksCitationsModal: React.FC<IksCitationsModalProps> = ({ isOpen, on
             </button>
           </div>
           <span className="text-[11px] text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 font-bold">
-            NCSC 2026-27 RESEARCH REGISTRY
+            IKS OPEN-SCIENCE RESEARCH REGISTRY
           </span>
         </div>
 

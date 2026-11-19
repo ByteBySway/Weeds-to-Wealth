@@ -1,6 +1,6 @@
 {
   "name": "Weeds to Wealth",
-  "description": "Replacing synthetic NPK with toxic invasive weeds. Scaling Vrikshayurveda's Kunapajala for Mission LiFE. NCSC 2026-27 | Sub-Theme 5.",
+  "description": "Replacing synthetic NPK with toxic invasive weeds. Scaling Vrikshayurveda's Kunapajala for Mission LiFE & Regenerative Agriculture.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
