@@ -66,7 +66,7 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
       imageEl.src = rawDataUrl;
     });
 
-    const maxDim = 1280;
+    const maxDim = 1024;
     let { naturalWidth: width, naturalHeight: height } = img;
     if (!width || !height) {
       return { dataUrl: rawDataUrl, mimeType: detectedMime };
@@ -74,9 +74,9 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
 
     const needsResize = width > maxDim || height > maxDim;
     const isStandardCompactRaster =
-      ['image/jpeg', 'image/png', 'image/webp'].includes(detectedMime) &&
+      detectedMime === 'image/jpeg' &&
       !needsResize &&
-      file.size <= 1.2 * 1024 * 1024;
+      file.size <= 600 * 1024;
 
     if (isStandardCompactRaster) {
       return { dataUrl: rawDataUrl, mimeType: detectedMime };
@@ -100,10 +100,15 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
 
-    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
     return { dataUrl: compressedDataUrl, mimeType: 'image/jpeg' };
   } catch {
     // Fallback to raw data URL if browser cannot decode format into canvas (e.g. HEIC on non-Safari)
+    if (rawDataUrl.length > 4 * 1024 * 1024) {
+      throw new Error(
+        'This image format could not be compressed in your browser and exceeds the 4 MB upload limit. Please upload a standard JPEG or PNG photo.'
+      );
+    }
     return { dataUrl: rawDataUrl, mimeType: detectedMime };
   }
 }
@@ -129,7 +134,7 @@ export const BiosecurityScanner: React.FC = () => {
     setLastPayload({ dataUrl: base64Image, mimeType });
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 35000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
 
     try {
       const response = await fetch('/api/scan-leaf', {
@@ -149,6 +154,16 @@ export const BiosecurityScanner: React.FC = () => {
       if (requestId !== activeRequestIdRef.current) return;
 
       if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(
+            'Scanner API route (/api/scan-leaf) was not found on this deployment. Please redeploy the latest version including the /api folder and vercel.json.'
+          );
+        }
+        if (response.status === 413) {
+          throw new Error(
+            'Uploaded image payload was too large for the server. Please try a closer crop or smaller JPEG photo.'
+          );
+        }
         throw new Error(
           payload?.error || `Scanner service returned HTTP ${response.status}. Please retry.`
         );

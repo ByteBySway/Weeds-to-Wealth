@@ -46,9 +46,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Right Section: Navigation Tabs on top, with sub-row starting from under the dashboard on the left */}
-        <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0 ml-auto">
+        <div className="flex flex-col items-start sm:items-end gap-1.5 min-w-0 ml-auto">
           {/* Upper: Primary Navigation Tabs */}
-          <nav className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+          <nav className="flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
