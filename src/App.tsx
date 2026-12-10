@@ -6,6 +6,7 @@ import { FormulationEngine } from './components/FormulationEngine';
 import { BiosecurityScanner } from './components/BiosecurityScanner';
 import { FermentationProtocol } from './components/FermentationProtocol';
 import { SupplyGeoMap } from './components/SupplyGeoMap';
+import { CrisisLensModule } from './components/CrisisLensModule';
 import { Footer } from './components/Footer';
 import { OpenScienceModal } from './components/OpenScienceModal';
 import { ReportPdfModal } from './components/ReportPdfModal';
@@ -74,6 +75,13 @@ export default function App() {
           {activeTab === 'map' && (
             <div className="animate-fadeIn">
               <SupplyGeoMap />
+            </div>
+          )}
+
+          {/* Tab 5: CrisisLens Farmer Document & Letter Simplifier */}
+          {activeTab === 'crisislens' && (
+            <div className="animate-fadeIn">
+              <CrisisLensModule />
             </div>
           )}
         </main>

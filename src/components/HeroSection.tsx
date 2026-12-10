@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, Sprout, CheckCircle2, FlaskConical, ArrowRight, BookOpen } from 'lucide-react';
+import { Coins, Sprout, CheckCircle2, FlaskConical, ArrowRight, BookOpen, FileText, ExternalLink } from 'lucide-react';
 import { LAB_TRIAL_COHORTS } from '../data/constants';
 import { ActiveTab } from '../types';
 import { NutrientParityMatrix } from './NutrientParityMatrix';
@@ -199,6 +199,43 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, onOpenRepo
           </button>
         </div>
       )}
+
+      {/* Companion Farmer Document Simplifier (CrisisLens) Highlight Card */}
+      <div className="my-10 bg-white border-2 border-zinc-900 p-5 sm:p-6 shadow-[4px_4px_0px_0px_rgba(4,120,87,1)] flex flex-col lg:flex-row lg:items-center justify-between gap-4 font-mono">
+        <div>
+          <span className="text-xs uppercase tracking-wider font-bold text-emerald-800 flex items-center gap-1.5 mb-1">
+            <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{t.crisisLensBannerKicker}</span>
+          </span>
+          <h4 className="text-base sm:text-lg font-bold text-zinc-950 font-sans">
+            {t.crisisLensBannerTitle}
+          </h4>
+          <p className="text-xs text-zinc-600 font-sans mt-1 max-w-2xl leading-relaxed">
+            {t.crisisLensBannerDesc}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('crisislens')}
+            className="px-4 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-[2px_2px_0px_0px_rgba(4,120,87,1)] active:translate-x-[1px] active:translate-y-[1px] transition-all whitespace-nowrap"
+          >
+            <span>{t.crisisLensBannerCta}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          </button>
+          <a
+            href="https://crisislens-ashen.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3.5 py-2.5 border border-zinc-400 bg-zinc-50 hover:bg-zinc-100 text-zinc-900 font-bold text-xs inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            title="Open CrisisLens in a new browser tab"
+          >
+            <span>New Tab</span>
+            <ExternalLink className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          </a>
+        </div>
+      </div>
 
       {/* Action Quick Launchers */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">

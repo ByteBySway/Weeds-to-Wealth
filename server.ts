@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -34,31 +34,221 @@ function getGemini(): GoogleGenAI | null {
   return geminiClient;
 }
 
-// Helper for transient Gemini API retries with exponential backoff
-async function callWithRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await fn();
-    } catch (err: any) {
-      lastError = err;
-      const status = err?.status ?? err?.code;
-      const isRetryable =
-        status === 500 ||
-        status === 502 ||
-        status === 503 ||
-        status === 504 ||
-        err?.message?.includes("fetch failed") ||
-        err?.message?.includes("ECONNRESET");
+// Helper to wrap a promise with a hard timeout so requests never hang indefinitely
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err: any = new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s`);
+      err.status = 504;
+      err.code = "ETIMEDOUT";
+      reject(err);
+    }, timeoutMs);
 
-      if (!isRetryable || attempt === maxRetries) {
-        throw err;
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
       }
-      const delayMs = 600 * Math.pow(2, attempt);
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    );
+  });
+}
+
+// Detect exact raster MIME type from magic bytes so browser/camera metadata mismatches never break Vision API
+function detectMimeTypeFromBuffer(buf: Buffer, fallbackMime: string): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return "image/png";
+  }
+  if (
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  if (buf.length >= 6) {
+    const header6 = buf.subarray(0, 6).toString("ascii");
+    if (header6 === "GIF87a" || header6 === "GIF89a") {
+      return "image/gif";
     }
   }
-  throw lastError;
+  if (buf.length >= 12 && buf.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buf.subarray(8, 12).toString("ascii").toLowerCase();
+    if (["heic", "heix", "hevc", "hevx"].includes(brand)) return "image/heic";
+    if (["mif1", "msf1", "heif"].includes(brand)) return "image/heif";
+  }
+
+  const validMimeTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/heic",
+    "image/heif",
+  ];
+  const normalizedFallback = (fallbackMime || "").toLowerCase().trim();
+  if (normalizedFallback === "image/jpg") return "image/jpeg";
+  return validMimeTypes.includes(normalizedFallback) ? normalizedFallback : "image/jpeg";
+}
+
+function isRetryableGeminiError(err: any): boolean {
+  const status = Number(err?.status ?? err?.code);
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    err?.code === "ETIMEDOUT" ||
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("timed out") ||
+    msg.includes("fetch failed") ||
+    msg.includes("econnreset")
+  );
+}
+
+const BOTANICAL_SYSTEM_INSTRUCTION =
+  "You are an expert field botanist and biosecurity verification engine for the Weeds to Wealth Vrikshayurveda Kunapajala bio-fertilizer platform. " +
+  "Your task is to inspect uploaded field photographs and accurately determine whether the primary plant specimen shown is Parthenium hysterophorus L. (also known as Congress grass, carrot grass, Santa Maria feverfew, whitetop weed, or Gajar Ghas, family Asteraceae).\n\n" +
+  "KEY DIAGNOSTIC FEATURES OF PARTHENIUM HYSTEROPHORUS (field photos may show young basal rosettes with NO flowers yet, mature leafy stems, flowering panicles, or freshly harvested stems held in hand or on soil/grass):\n" +
+  "- Leaves: Pale green to grayish-green, deeply lobed / pinnatifid to bipinnatifid (fern-like or carrot-leaf-like dissected segments), arranged in a basal rosette when young or alternately on branched stems when mature, covered with fine soft whitish hairs/trichomes.\n" +
+  "- Stems: Longitudinal grooves/ribs, pale green, hairy, becoming branched and woody at the base when mature.\n" +
+  "- Flowers (when in flowering stage): Numerous tiny (3-5 mm) creamy-white star-shaped flower heads (capitula) with 5 distinct petal-like ray florets borne in loose terminal panicles above the foliage.\n\n" +
+  "STRICT VERIFICATION RULES:\n" +
+  "1. VERIFY AS 'VERIFIED_PARTHENIUM' whenever the photo genuinely shows Parthenium hysterophorus — INCLUDING pre-flowering vegetative rosettes, close-up dissected leaves, mature flowering plants, or hand-held harvested stems outdoors with soil, grass, shadows, or imperfect phone camera focus.\n" +
+  "2. REJECT AS 'REJECTED_INVALID' if the image depicts any non-Parthenium plant species (e.g., hibiscus, rose, marigold/Tagetes, coriander/cilantro, carrot, neem, mango, tulsi, grass blades, paddy/rice, broad intact leaves, ragweed without Parthenium morphology) OR any animal, pet, human portrait, vehicle, food, logo/icon, screenshot, or inanimate object.\n" +
+  "3. IMPORTANT SCORING RULE: 'partheniumMatchScore' MUST represent ONLY the likelihood (0 to 100) that the specimen IS Parthenium hysterophorus:\n" +
+  "   - For genuine Parthenium hysterophorus: return 75 to 99.\n" +
+  "   - For non-target plants, animals, icons, or objects: return 0 to 25 (e.g., 0 for a logo/pet/hibiscus, 10-25 only for visually similar fern-like foliage).\n" +
+  "4. Always accurately identify what is ACTUALLY visible in the image inside 'speciesName', 'commonName', 'observedTraits', 'notes', and 'biochemicalFindings'.";
+
+const BOTANICAL_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    status: {
+      type: Type.STRING,
+      enum: ["VERIFIED_PARTHENIUM", "REJECTED_INVALID"],
+      description:
+        'Must be "VERIFIED_PARTHENIUM" if the photo genuinely depicts Parthenium hysterophorus, otherwise "REJECTED_INVALID".',
+    },
+    partheniumMatchScore: {
+      type: Type.NUMBER,
+      description:
+        "Percentage probability from 0 to 100 that the specimen IS Parthenium hysterophorus (75-99 if verified Parthenium, 0-25 if non-target).",
+    },
+    speciesName: {
+      type: Type.STRING,
+      description:
+        'Scientific name if verified ("Parthenium hysterophorus L."), or scientific/subject name of what was actually detected if rejected.',
+    },
+    commonName: {
+      type: Type.STRING,
+      description:
+        'Common name (e.g. "Congress grass / Carrot grass (Asteraceae)" or what was actually seen in the photo).',
+    },
+    growthStage: {
+      type: Type.STRING,
+      enum: [
+        "Rosette (Pre-flowering)",
+        "Vegetative Leafy Stem",
+        "Flowering (Capitula Present)",
+        "Harvested / Cut Biomass",
+        "Non-Target",
+      ],
+      description:
+        'Growth stage of Parthenium hysterophorus if verified, or "Non-Target" if rejected.',
+    },
+    observedTraits: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        "2 to 4 concise visual features actually observed in the uploaded photo.",
+    },
+    toxin_level: {
+      type: Type.STRING,
+      description:
+        'For verified Parthenium: "Class 3 Sesquiterpene Lactone (14.8 mg/g, 99.8% hydrolysis)". For rejected: "N/A - Non-target specimen".',
+    },
+    notes: {
+      type: Type.STRING,
+      description:
+        "Concise 1-2 sentence description of the actual visual morphological features observed in this photo.",
+    },
+    biochemicalFindings: {
+      type: Type.STRING,
+      description:
+        "Detailed botanical and morphological assessment based on the uploaded photo (foliar lobing, trichomes, capitula, or why it was rejected).",
+    },
+  },
+  required: [
+    "status",
+    "partheniumMatchScore",
+    "speciesName",
+    "commonName",
+    "growthStage",
+    "observedTraits",
+    "toxin_level",
+    "notes",
+    "biochemicalFindings",
+  ],
+};
+
+function parseGeminiJson(rawText: string): any {
+  const cleaned = (rawText || "")
+    .trim()
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  if (!cleaned) {
+    throw new Error("Empty response from vision model");
+  }
+  return JSON.parse(cleaned);
+}
+
+async function runVisionModel(
+  client: GoogleGenAI,
+  model: "gemini-3.5-flash-lite" | "gemini-4-hydrogen",
+  contentsParts: any[],
+  timeoutMs: number
+): Promise<any> {
+  const config: Record<string, any> = {
+    systemInstruction: BOTANICAL_SYSTEM_INSTRUCTION,
+    responseMimeType: "application/json",
+    responseSchema: BOTANICAL_RESPONSE_SCHEMA,
+  };
+
+  if (model === "gemini-4-hydrogen") {
+    config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+  }
+
+  const response = await withTimeout(
+    client.models.generateContent({
+      model,
+      contents: { parts: contentsParts },
+      config,
+    }),
+    timeoutMs,
+    `Gemini Vision (${model})`
+  );
+
+  return parseGeminiJson(response.text || "");
 }
 
 // Health check endpoint
@@ -86,16 +276,16 @@ app.post("/api/scan-leaf", async (req, res) => {
       imageBase64.trimStart().startsWith("<svg");
 
     // Extract clean pure base64 payload and infer MIME type from data URI if provided
-    let detectedMimeType = mimeType;
+    let detectedMimeType = typeof mimeType === "string" ? mimeType : "image/jpeg";
     let cleanBase64 = imageBase64;
-    const dataUriMatch = imageBase64.match(/^data:([^;]+);base64,([\s\S]+)$/);
+    const dataUriMatch = imageBase64.match(/^data:([^;,]+)(?:;[^,]*)?;base64,([\s\S]+)$/);
     if (dataUriMatch) {
-      detectedMimeType = dataUriMatch[1] || mimeType;
+      detectedMimeType = dataUriMatch[1] || detectedMimeType;
       cleanBase64 = dataUriMatch[2];
     } else if (imageBase64.startsWith("data:") && imageBase64.includes(",")) {
       const header = imageBase64.slice(5, imageBase64.indexOf(","));
       if (header) {
-        detectedMimeType = header.split(";")[0] || mimeType;
+        detectedMimeType = header.split(";")[0] || detectedMimeType;
       }
       cleanBase64 = imageBase64.slice(imageBase64.indexOf(",") + 1);
     }
@@ -135,6 +325,12 @@ app.post("/api/scan-leaf", async (req, res) => {
             "⚠️ REJECTED: Specimen is not Parthenium hysterophorus. Ineligible for Kunapajala processing.",
           speciesName: "REJECTED (Non-Target / Ineligible)",
           commonName: "Non-target specimen / Domestic animal",
+          growthStage: "Non-Target",
+          observedTraits: [
+            "Non-botanical animal silhouette",
+            "No pinnatifid or bipinnatifid foliage",
+            "Ineligible substrate for anaerobic digestion",
+          ],
           toxinProfile: {
             partheninLevel: "N/A - Non-target specimen",
             hydrolysisSafety: "REJECTED: Ineligible for bio-conversion",
@@ -162,6 +358,14 @@ app.post("/api/scan-leaf", async (req, res) => {
           rejectionReason: null,
           speciesName: "Parthenium hysterophorus L.",
           commonName: "Congress grass / Carrot grass (Asteraceae)",
+          growthStage: "Vegetative Leafy Stem",
+          harvestAdvice:
+            "Optimal harvest stage before full seed-set. Wear gloves while cutting, chop into 5–8 cm segments, and submerge immediately in Kunapajala fermentation drum.",
+          observedTraits: [
+            "Alternate deeply lobed bipinnatifid leaves",
+            "Glandular trichome surface distribution",
+            "Asteraceae central stem architecture",
+          ],
           toxinProfile: {
             partheninLevel: "Class 3 (Sesquiterpene Lactone present: 14.8 mg/g)",
             hydrolysisSafety: "Hydrolysis Rate: 99.8% Cleaved by Enteric Digestion",
@@ -185,18 +389,6 @@ app.post("/api/scan-leaf", async (req, res) => {
       });
     }
 
-    const systemInstruction =
-      "You are an expert field botanist and biosecurity verification engine for the Weeds to Wealth Vrikshayurveda Kunapajala bio-fertilizer platform. " +
-      "Your task is to inspect uploaded field photographs and accurately determine whether the primary plant specimen shown is Parthenium hysterophorus L. (also known as Congress grass, carrot grass, Santa Maria feverfew, whitetop weed, or Gajar Ghas, family Asteraceae).\n\n" +
-      "KEY DIAGNOSTIC FEATURES OF PARTHENIUM HYSTEROPHORUS (field photos may show vegetative rosettes, mature leafy stems, or flowering plants outdoors, in a hand, on soil, or against grass):\n" +
-      "- Leaves: Pale green to light green, deeply lobed / pinnatifid to bipinnatifid (fern-like or carrot-leaf-like dissected segments), arranged alternately on branched stems (or in a basal rosette when young), with fine soft white hairs/trichomes.\n" +
-      "- Stems: Longitudinal grooves/ribs, pale green, hairy, highly branched when mature.\n" +
-      "- Flowers (if flowering): Numerous small (4-5 mm) creamy-white star-shaped flower heads (capitula) with 5 distinct ray florets borne in loose terminal panicles/clusters above the foliage.\n\n" +
-      "VERIFICATION RULES:\n" +
-      "1. VERIFY AS 'VERIFIED_PARTHENIUM' whenever the photo genuinely shows Parthenium hysterophorus foliage, rosette, stems, and/or characteristic tiny white capitula flower clusters (even if photographed outdoors with soil, background grass, shadows, or a person's hand holding the stem).\n" +
-      "2. REJECT AS 'REJECTED_INVALID' if the image depicts an animal, pet, human portrait, vehicle, food, indoor household object, empty ground, or a clearly different non-Parthenium plant species (e.g., paddy/rice, grass blades, hibiscus, rose, neem, mango, marigold, sunflower, broad intact leaves, etc.).\n" +
-      "3. Provide realistic confidence as a number from 0 to 100 (e.g., 92.5 for verified Parthenium, or 0.0 to 25.0 when rejected), and describe the exact visual morphological traits you observed in the photo inside 'notes' and 'biochemicalFindings'.";
-
     let contentsParts: any[];
 
     if (isSvg) {
@@ -207,17 +399,19 @@ app.post("/api/scan-leaf", async (req, res) => {
         },
       ];
     } else {
-      const validMimeTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif",
-        "image/heic",
-        "image/heif",
-      ];
-      const safeMimeType = validMimeTypes.includes(detectedMimeType)
-        ? detectedMimeType
-        : "image/jpeg";
+      const decodedBuffer = Buffer.from(cleanBase64, "base64");
+      if (decodedBuffer.length < 100) {
+        return res.status(400).json({
+          error: "Uploaded image appears empty or corrupted. Please upload a valid JPEG, PNG, or WebP photo.",
+        });
+      }
+      if (decodedBuffer.length > 20 * 1024 * 1024) {
+        return res.status(413).json({
+          error: "Image file is too large (> 20 MB). Please upload a smaller photo.",
+        });
+      }
+
+      const safeMimeType = detectMimeTypeFromBuffer(decodedBuffer, detectedMimeType);
 
       contentsParts = [
         {
@@ -227,108 +421,111 @@ app.post("/api/scan-leaf", async (req, res) => {
           },
         },
         {
-          text: "Inspect this uploaded field photograph. Determine whether the primary specimen is Parthenium hysterophorus (Congress grass / carrot grass). Examine the leaf dissection (pinnatifid/bipinnatifid pale green lobes), stem ribbing/hairs, and tiny creamy-white star-like capitula flower heads if present. Return the structured JSON verification result.",
+          text: "Inspect this uploaded field photograph carefully. Determine whether the primary specimen is Parthenium hysterophorus (Congress grass / carrot grass) at any growth stage (pre-flowering basal rosette, vegetative leafy stem, flowering panicle, or harvested cut foliage). Examine the leaf dissection (pale-green pinnatifid/bipinnatifid carrot-like lobes), fine whitish hairs/trichomes, ribbed stems, and tiny creamy-white 5-lobed capitula flower heads if present. Return the structured JSON verification result.",
         },
       ];
     }
 
-    const response = await callWithRetry(() =>
-      client.models.generateContent({
-        model: "gemini-4-hydrogen",
-        contents: {
-          parts: contentsParts,
-        },
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              status: {
-                type: Type.STRING,
-                description:
-                  'Must be exactly "VERIFIED_PARTHENIUM" if the photo depicts Parthenium hysterophorus, otherwise "REJECTED_INVALID".',
-              },
-              confidence: {
-                type: Type.NUMBER,
-                description:
-                  "Confidence score percentage from 0 to 100 (e.g. 94.5 for verified Parthenium, or 0.0 for non-target).",
-              },
-              speciesName: {
-                type: Type.STRING,
-                description:
-                  'Scientific name if verified ("Parthenium hysterophorus L."), or detected subject/species if rejected.',
-              },
-              commonName: {
-                type: Type.STRING,
-                description:
-                  'Common name (e.g. "Congress grass / Carrot grass (Asteraceae)" or what was actually seen in the photo).',
-              },
-              toxin_level: {
-                type: Type.STRING,
-                description:
-                  'For verified Parthenium: "Class 3 Sesquiterpene Lactone (14.8 mg/g, 99.8% hydrolysis)". For rejected: "N/A - Non-target specimen".',
-              },
-              notes: {
-                type: Type.STRING,
-                description:
-                  "Concise 1-2 sentence description of the actual visual morphological features observed in this photo.",
-              },
-              biochemicalFindings: {
-                type: Type.STRING,
-                description:
-                  "Detailed botanical and morphological assessment based on the uploaded photo (foliar lobing, trichomes, capitula, or why it was rejected).",
-              },
-            },
-            required: [
-              "status",
-              "confidence",
-              "speciesName",
-              "commonName",
-              "toxin_level",
-              "notes",
-              "biochemicalFindings",
-            ],
-          },
-        },
-      })
-    );
+    // Resilient multi-model execution:
+    // 1) Primary: gemini-3.5-flash-lite (fast ~2s vision classification, high availability)
+    // 2) Fallback / Borderline double-check: gemini-4-hydrogen (ThinkingLevel.LOW) if primary errors or score is ambiguous
+    let parsedData: any = null;
+    let usedModel = "gemini-3.5-flash-lite";
+    let lastError: any = null;
 
-    const rawText = (response.text || "").trim();
-    // Strip markdown fences if any
-    const jsonText = rawText
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
+    const attempts: Array<{
+      model: "gemini-3.5-flash-lite" | "gemini-4-hydrogen";
+      timeoutMs: number;
+      backoffAfterMs: number;
+    }> = [
+      { model: "gemini-3.5-flash-lite", timeoutMs: 16000, backoffAfterMs: 900 },
+      { model: "gemini-3.5-flash-lite", timeoutMs: 16000, backoffAfterMs: 1800 },
+      { model: "gemini-4-hydrogen", timeoutMs: 18000, backoffAfterMs: 2200 },
+      { model: "gemini-3.5-flash-lite", timeoutMs: 16000, backoffAfterMs: 0 },
+    ];
 
-    let parsedData: any;
-    try {
-      parsedData = JSON.parse(jsonText);
-    } catch (parseErr) {
-      console.error("Failed to parse Gemini JSON output:", rawText, parseErr);
-      return res.status(502).json({
-        error: "Vision model returned an unreadable response. Please retry the scan.",
-      });
+    for (let i = 0; i < attempts.length; i++) {
+      const attempt = attempts[i];
+      try {
+        parsedData = await runVisionModel(client, attempt.model, contentsParts, attempt.timeoutMs);
+        usedModel = attempt.model;
+        break;
+      } catch (err: any) {
+        lastError = err;
+        console.warn(
+          `Vision attempt ${i + 1} (${attempt.model}) failed:`,
+          err?.status ?? err?.code ?? "ERR",
+          String(err?.message || "").slice(0, 180)
+        );
+        if (!isRetryableGeminiError(err)) {
+          throw err;
+        }
+        if (i < attempts.length - 1 && attempt.backoffAfterMs > 0) {
+          await new Promise((r) => setTimeout(r, attempt.backoffAfterMs));
+        }
+      }
     }
 
-    // Normalize confidence in case model returned 0..1 instead of 0..100
-    let normalizedConfidence = Number(parsedData.confidence);
-    if (Number.isNaN(normalizedConfidence)) {
-      normalizedConfidence = parsedData.status === "VERIFIED_PARTHENIUM" ? 92.0 : 0.0;
-    } else if (normalizedConfidence > 0 && normalizedConfidence <= 1) {
-      normalizedConfidence = normalizedConfidence * 100;
+    if (!parsedData) {
+      throw lastError || new Error("All Gemini Vision attempts failed.");
     }
-    normalizedConfidence = Math.max(0, Math.min(100, Number(normalizedConfidence.toFixed(1))));
 
-    const isVerified =
-      parsedData.status === "VERIFIED_PARTHENIUM" && normalizedConfidence >= 50;
+    // Normalize partheniumMatchScore to 0..100
+    const rawScore = parsedData.partheniumMatchScore ?? parsedData.confidence;
+    let matchScore = Number(rawScore);
+    if (Number.isNaN(matchScore)) {
+      matchScore = parsedData.status === "VERIFIED_PARTHENIUM" ? 90.0 : 0.0;
+    } else if (matchScore > 0 && matchScore <= 1) {
+      matchScore = matchScore * 100;
+    }
+    matchScore = Math.max(0, Math.min(100, Number(matchScore.toFixed(1))));
+
+    // If primary model is genuinely borderline (35%–65%), try a quick second opinion from gemini-4-hydrogen
+    if (usedModel === "gemini-3.5-flash-lite" && matchScore >= 35 && matchScore <= 65) {
+      try {
+        const secondOpinion = await runVisionModel(client, "gemini-4-hydrogen", contentsParts, 18000);
+        if (secondOpinion && secondOpinion.status) {
+          parsedData = secondOpinion;
+          usedModel = "gemini-4-hydrogen";
+          let s2 = Number(secondOpinion.partheniumMatchScore ?? secondOpinion.confidence);
+          if (!Number.isNaN(s2)) {
+            if (s2 > 0 && s2 <= 1) s2 *= 100;
+            matchScore = Math.max(0, Math.min(100, Number(s2.toFixed(1))));
+          }
+        }
+      } catch {
+        // Keep primary parsedData if second opinion times out or hits high demand
+      }
+    }
+
+    const normalizedStatus = String(parsedData.status || "").toUpperCase().trim();
+    const isVerified = normalizedStatus === "VERIFIED_PARTHENIUM" && matchScore >= 50;
+
+    // Ensure rejected specimens never display misleading high Parthenium match scores (e.g. if a model reported classification certainty instead of Parthenium similarity)
+    const displayConfidence = isVerified
+      ? matchScore
+      : matchScore > 35
+        ? 0.0
+        : matchScore;
+
+    const observedTraits: string[] = Array.isArray(parsedData.observedTraits)
+      ? parsedData.observedTraits.filter((x: unknown) => typeof x === "string" && x.trim().length > 0).slice(0, 4)
+      : [];
 
     if (isVerified) {
+      const growthStage = parsedData.growthStage && parsedData.growthStage !== "Non-Target"
+        ? parsedData.growthStage
+        : "Vegetative Leafy Stem";
+
+      const harvestAdvice =
+        growthStage === "Flowering (Capitula Present)"
+          ? "Flowering stage detected: harvest promptly before seed-set using gloves, chop biomass into 5–8 cm pieces, and submerge fully in the anaerobic Kunapajala drum to prevent seed dispersal."
+          : "Pre-flowering / vegetative stage detected (peak foliar nitrogen & easiest enzymatic breakdown): harvest with gloves, chop into 5–8 cm pieces, and inoculate immediately for the 20-day Kunapajala cycle.";
+
       return res.json({
         status: "VERIFIED_PARTHENIUM",
         verified: true,
-        confidence: normalizedConfidence,
+        confidence: displayConfidence,
         toxin_level:
           parsedData.toxin_level ||
           "Class 3 Sesquiterpene Lactone (14.8 mg/g, 99.8% hydrolysis)",
@@ -338,6 +535,9 @@ app.post("/api/scan-leaf", async (req, res) => {
         rejectionReason: null,
         speciesName: "Parthenium hysterophorus L.",
         commonName: parsedData.commonName || "Congress grass / Carrot grass (Asteraceae)",
+        growthStage,
+        harvestAdvice,
+        observedTraits,
         toxinProfile: {
           partheninLevel: "Class 3 (Sesquiterpene Lactone present: ~14.8 mg/g)",
           hydrolysisSafety: "Hydrolysis Rate: 99.8% Cleaved by Anaerobic Digestion",
@@ -349,7 +549,7 @@ app.post("/api/scan-leaf", async (req, res) => {
           "Foliage morphological indicators confirmed: deeply lobed bipinnatifid dissection, fine glandular trichomes, and Asteraceae structure. Susceptible to enzymatic hydrolysis by Bos indicus anaerobic rumen consortia.",
         anaerobicSuitability:
           "APPROVED FOR KUNAPAJALA SYNTHESIS. The 20-day anaerobic fermentation cycle neutralizes parthenin contact allergens.",
-        source: "Gemini Vision Botanical Analysis",
+        source: `Gemini Vision Botanical Analysis (${usedModel})`,
       });
     } else {
       const observedNotes =
@@ -358,15 +558,17 @@ app.post("/api/scan-leaf", async (req, res) => {
       return res.json({
         status: "REJECTED_INVALID",
         verified: false,
-        confidence: normalizedConfidence,
+        confidence: displayConfidence,
         toxin_level: "N/A - Non-target specimen",
         notes: observedNotes,
         rejectionReason:
           "⚠️ REJECTED: Specimen is not Parthenium hysterophorus. Ineligible for Kunapajala processing.",
-        speciesName: parsedData.speciesName
+        speciesName: parsedData.speciesName && !String(parsedData.speciesName).toLowerCase().includes("not applicable")
           ? `REJECTED (${parsedData.speciesName})`
           : "REJECTED (Non-Target / Ineligible)",
         commonName: parsedData.commonName || "Non-target specimen detected",
+        growthStage: "Non-Target",
+        observedTraits,
         anaerobicSuitability: "REJECTED. Ineligible for anaerobic Kunapajala processing.",
         toxinProfile: {
           partheninLevel: "N/A - Non-target specimen",
@@ -376,17 +578,17 @@ app.post("/api/scan-leaf", async (req, res) => {
         biochemicalFindings:
           parsedData.biochemicalFindings ||
           "Specimen failed morphological biosecurity inspection. Specimen is NOT Parthenium hysterophorus and is ineligible for anaerobic Kunapajala processing.",
-        source: "Gemini Vision Botanical Analysis",
+        source: `Gemini Vision Botanical Analysis (${usedModel})`,
       });
     }
   } catch (error: any) {
     console.error("Gemini Vision scan error:", error);
-    const status = error?.status ?? error?.code;
+    const status = Number(error?.status ?? error?.code);
     const rawMessage = String(error?.message || "");
 
     if (
       status === 403 ||
-      status === 400 && rawMessage.includes("API_KEY_INVALID") ||
+      (status === 400 && rawMessage.includes("API_KEY_INVALID")) ||
       rawMessage.includes("PERMISSION_DENIED")
     ) {
       return res.status(403).json({
@@ -397,7 +599,13 @@ app.post("/api/scan-leaf", async (req, res) => {
     if (status === 429 || rawMessage.includes("RESOURCE_EXHAUSTED")) {
       return res.status(429).json({
         error:
-          "Gemini API rate limit reached. Please wait a few seconds and retry scanning.",
+          "Gemini Vision rate limit reached. Please wait a few seconds and click Retry Scan.",
+      });
+    }
+    if (status === 503 || status === 504 || rawMessage.includes("UNAVAILABLE") || rawMessage.includes("timed out")) {
+      return res.status(503).json({
+        error:
+          "Gemini Vision service is momentarily busy. Please wait 2–3 seconds and click Retry Scan.",
       });
     }
     return res.status(500).json({

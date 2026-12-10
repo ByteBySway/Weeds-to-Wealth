@@ -1,4 +1,4 @@
-export type ActiveTab = 'dashboard' | 'calculator' | 'protocol' | 'map';
+export type ActiveTab = 'dashboard' | 'calculator' | 'protocol' | 'map' | 'crisislens';
 
 export type LanguageCode = 'EN' | 'HI' | 'OD';
 
@@ -41,6 +41,9 @@ export interface GeminiScanResult {
   };
   biochemicalFindings?: string;
   anaerobicSuitability?: string;
+  observedTraits?: string[];
+  growthStage?: string;
+  harvestAdvice?: string;
   rawSummary?: string;
   source?: string;
 }

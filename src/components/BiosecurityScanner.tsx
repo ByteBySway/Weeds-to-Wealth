@@ -1,26 +1,60 @@
 import React, { useState, useRef } from 'react';
-import { Scan, Upload, CheckCircle2, AlertTriangle, RefreshCw, Sparkles, XCircle } from 'lucide-react';
+import {
+  Scan,
+  Upload,
+  Camera,
+  CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
+  Sparkles,
+  XCircle,
+  Sprout,
+} from 'lucide-react';
 import { GeminiScanResult } from '../types';
 import { SAMPLE_PARTHENIUM_LEAF_BASE64, SAMPLE_NON_TARGET_PET_BASE64 } from '../data/constants';
 import { useLanguage } from '../context/LanguageContext';
 
+const SUPPORTED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.bmp', '.svg'];
+
+function inferMimeType(file: File): string {
+  if (file.type && file.type.startsWith('image/')) {
+    return file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+  }
+  const lower = (file.name || '').toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.heic')) return 'image/heic';
+  if (lower.endsWith('.heif')) return 'image/heif';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  return 'image/jpeg';
+}
+
+function isSupportedImageFile(file: File): boolean {
+  if (file.type && file.type.startsWith('image/')) return true;
+  const lower = (file.name || '').toLowerCase();
+  return SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
 /**
- * Downscales large phone camera photos (e.g. 4000x3000 JPEG/PNG/WebP) to max 1600px
- * and normalizes them to JPEG for fast, reliable Gemini Vision scanning.
+ * Downscales large phone camera photos (e.g. 4000x3000 JPEG/PNG/WebP) to max 1280px
+ * and normalizes them to JPEG for fast, reliable Gemini Vision scanning on mobile networks.
  * Preserves SVGs untouched.
  */
 async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeType: string }> {
+  const detectedMime = inferMimeType(file);
+
   const readAsDataUrl = (f: File): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (event) => resolve(event.target?.result as string);
-      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.onerror = () => reject(new Error('Failed to read image file. Please try another photo.'));
       reader.readAsDataURL(f);
     });
 
   const rawDataUrl = await readAsDataUrl(file);
 
-  if (file.type === 'image/svg+xml') {
+  if (detectedMime === 'image/svg+xml') {
     return { dataUrl: rawDataUrl, mimeType: 'image/svg+xml' };
   }
 
@@ -32,19 +66,26 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
       imageEl.src = rawDataUrl;
     });
 
-    const maxDim = 1600;
+    const maxDim = 1280;
     let { naturalWidth: width, naturalHeight: height } = img;
-    const needsResize = width > maxDim || height > maxDim;
-    const isStandardRaster = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+    if (!width || !height) {
+      return { dataUrl: rawDataUrl, mimeType: detectedMime };
+    }
 
-    if (!needsResize && isStandardRaster && file.size <= 3 * 1024 * 1024) {
-      return { dataUrl: rawDataUrl, mimeType: file.type };
+    const needsResize = width > maxDim || height > maxDim;
+    const isStandardCompactRaster =
+      ['image/jpeg', 'image/png', 'image/webp'].includes(detectedMime) &&
+      !needsResize &&
+      file.size <= 1.2 * 1024 * 1024;
+
+    if (isStandardCompactRaster) {
+      return { dataUrl: rawDataUrl, mimeType: detectedMime };
     }
 
     if (needsResize) {
       const scale = Math.min(maxDim / width, maxDim / height);
-      width = Math.round(width * scale);
-      height = Math.round(height * scale);
+      width = Math.max(1, Math.round(width * scale));
+      height = Math.max(1, Math.round(height * scale));
     }
 
     const canvas = document.createElement('canvas');
@@ -52,7 +93,7 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      return { dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' };
+      return { dataUrl: rawDataUrl, mimeType: detectedMime };
     }
 
     ctx.fillStyle = '#ffffff';
@@ -62,8 +103,8 @@ async function prepareImageForScan(file: File): Promise<{ dataUrl: string; mimeT
     const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
     return { dataUrl: compressedDataUrl, mimeType: 'image/jpeg' };
   } catch {
-    // Fallback to raw data URL if browser cannot decode format into canvas
-    return { dataUrl: rawDataUrl, mimeType: file.type || 'image/jpeg' };
+    // Fallback to raw data URL if browser cannot decode format into canvas (e.g. HEIC on non-Safari)
+    return { dataUrl: rawDataUrl, mimeType: detectedMime };
   }
 }
 
@@ -72,15 +113,23 @@ export const BiosecurityScanner: React.FC = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [lastPayload, setLastPayload] = useState<{ dataUrl: string; mimeType: string } | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
   const [scanResult, setScanResult] = useState<GeminiScanResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const activeRequestIdRef = useRef<number>(0);
 
   const processAndScanImage = async (base64Image: string, mimeType: string = 'image/jpeg') => {
+    const requestId = ++activeRequestIdRef.current;
     setIsScanning(true);
     setScanResult(null);
     setScanError(null);
     setLastPayload({ dataUrl: base64Image, mimeType });
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 35000);
 
     try {
       const response = await fetch('/api/scan-leaf', {
@@ -92,9 +141,12 @@ export const BiosecurityScanner: React.FC = () => {
           imageBase64: base64Image,
           mimeType,
         }),
+        signal: controller.signal,
       });
 
       const payload = await response.json().catch(() => ({}));
+
+      if (requestId !== activeRequestIdRef.current) return;
 
       if (!response.ok) {
         throw new Error(
@@ -108,19 +160,42 @@ export const BiosecurityScanner: React.FC = () => {
 
       setScanResult(payload as GeminiScanResult);
     } catch (err: any) {
+      if (requestId !== activeRequestIdRef.current) return;
       console.error('Scan error:', err);
-      setScanError(
-        err?.message ||
-          'Could not connect to the AI Vision scanner. Please check your connection and retry.'
-      );
+      if (err?.name === 'AbortError') {
+        setScanError(
+          'The vision scan timed out on a slow network. Please click Retry Scan or try a smaller photo.'
+        );
+      } else {
+        setScanError(
+          err?.message ||
+            'Could not connect to the AI Vision scanner. Please check your connection and retry.'
+        );
+      }
     } finally {
-      setIsScanning(false);
+      window.clearTimeout(timeoutId);
+      if (requestId === activeRequestIdRef.current) {
+        setIsScanning(false);
+      }
     }
   };
 
   const handleFileSelected = async (file: File) => {
     setScanError(null);
     setScanResult(null);
+
+    if (!isSupportedImageFile(file)) {
+      setScanError(
+        'Unsupported file format. Please select a JPEG, PNG, WebP, or HEIC plant photograph.'
+      );
+      return;
+    }
+
+    if (file.size > 25 * 1024 * 1024) {
+      setScanError('Selected photo is larger than 25 MB. Please choose a smaller image.');
+      return;
+    }
+
     try {
       const prepared = await prepareImageForScan(file);
       setImagePreview(prepared.dataUrl);
@@ -132,12 +207,25 @@ export const BiosecurityScanner: React.FC = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Reset input value immediately so re-uploading or re-capturing the same filename always triggers onChange
+    e.target.value = '';
     if (!file) return;
     void handleFileSelected(file);
   };
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
     void handleFileSelected(file);
@@ -160,13 +248,14 @@ export const BiosecurityScanner: React.FC = () => {
   };
 
   const handleReset = () => {
+    activeRequestIdRef.current++;
+    setIsScanning(false);
     setImagePreview(null);
     setLastPayload(null);
     setScanResult(null);
     setScanError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
   };
 
   return (
@@ -187,9 +276,12 @@ export const BiosecurityScanner: React.FC = () => {
 
       {/* Upload & Scanner Zone */}
       <div
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className="bg-white border-2 border-dashed border-zinc-400 p-6 sm:p-10 text-center max-w-2xl mx-auto shadow-sm"
+        className={`bg-white border-2 border-dashed p-6 sm:p-10 text-center max-w-2xl mx-auto shadow-sm transition-colors ${
+          isDragging ? 'border-emerald-700 bg-emerald-50/40' : 'border-zinc-400'
+        }`}
       >
         <div className="w-14 h-14 border border-zinc-300 bg-zinc-100 flex items-center justify-center mx-auto mb-4 text-zinc-800">
           <Scan className="w-7 h-7 text-emerald-700" />
@@ -199,17 +291,28 @@ export const BiosecurityScanner: React.FC = () => {
           Taxonomic AI Verification Engine
         </h3>
         <p className="text-xs text-zinc-600 mb-6 max-w-md mx-auto leading-relaxed">
-          Drop a field photo of Parthenium foliage here or select a file. The Gemini Vision API verifies alternate bipinnatifid leaf dissection, glandular trichomes, and tiny white star-like flower heads while rejecting non-target specimens.
+          Drop a field photo of Parthenium foliage here, capture with your phone camera, or select a file. Vision analysis verifies young rosettes, alternate bipinnatifid leaves, and tiny white star-like flower heads while rejecting non-target specimens.
         </p>
 
-        {/* Hidden File Input */}
+        {/* Hidden Gallery File Input */}
         <input
           type="file"
           ref={fileInputRef}
-          accept="image/*"
+          accept="image/*,.heic,.heif"
           onChange={handleFileChange}
           className="hidden"
           id="leaf-upload-input"
+        />
+
+        {/* Hidden Mobile Rear Camera Capture Input */}
+        <input
+          type="file"
+          ref={cameraInputRef}
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+          id="leaf-camera-input"
         />
 
         {/* Image Preview thumbnail if available */}
@@ -219,7 +322,7 @@ export const BiosecurityScanner: React.FC = () => {
               <img
                 src={imagePreview}
                 alt="Uploaded Leaf Specimen"
-                className="max-h-56 max-w-full object-contain mx-auto"
+                className="max-h-60 max-w-full object-contain mx-auto"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -234,6 +337,7 @@ export const BiosecurityScanner: React.FC = () => {
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-800 text-white font-mono text-xs sm:text-sm px-6 py-3 border border-zinc-950 transition-all flex items-center justify-center gap-2 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
               >
@@ -242,17 +346,28 @@ export const BiosecurityScanner: React.FC = () => {
               </button>
 
               <button
-                onClick={handleUseSampleSpecimen}
-                className="w-full sm:w-auto bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-mono text-xs sm:text-sm px-4 py-3 border border-emerald-400 transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(4,120,87,0.4)] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-mono text-xs sm:text-sm px-5 py-3 border border-emerald-900 transition-all flex items-center justify-center gap-2 shadow-[3px_3px_0px_0px_rgba(6,78,59,1)] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-emerald-700" />
-                <span>{t.scannerSamplePartheniumBtn}</span>
+                <Camera className="w-4 h-4" />
+                <span>Take Field Photo</span>
               </button>
             </div>
 
-            {/* Direct Rejection Protocol Test Button */}
-            <div className="pt-1 flex justify-center">
+            {/* Built-in Reference Test Specimens */}
+            <div className="pt-2 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
+                type="button"
+                onClick={handleUseSampleSpecimen}
+                className="w-full sm:w-auto bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-mono text-xs px-4 py-2 border border-emerald-400 transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(4,120,87,0.35)] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                <span>{t.scannerSamplePartheniumBtn}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleUseSampleNonTarget}
                 className="w-full sm:w-auto bg-red-50 hover:bg-red-100 text-red-900 font-mono text-xs px-4 py-2 border border-red-300 transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_rgba(220,38,38,0.3)] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
               >
@@ -271,7 +386,7 @@ export const BiosecurityScanner: React.FC = () => {
               <span className="font-bold tracking-wider">{t.scanningText}</span>
             </div>
             <p className="text-xs font-mono text-zinc-500 mt-3">
-              Taxonomic feature extraction in progress: analyzing bipinnatifid foliar margin, glandular trichomes &amp; Parthenin markers...
+              Taxonomic feature extraction in progress: analyzing bipinnatifid foliar margin, glandular trichomes &amp; capitula markers...
             </p>
           </div>
         )}
@@ -296,6 +411,7 @@ export const BiosecurityScanner: React.FC = () => {
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               {lastPayload && (
                 <button
+                  type="button"
                   onClick={handleRetry}
                   className="text-xs font-mono text-white bg-zinc-900 hover:bg-zinc-800 flex items-center gap-1.5 px-4 py-2 border border-zinc-950 cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
                 >
@@ -304,10 +420,18 @@ export const BiosecurityScanner: React.FC = () => {
                 </button>
               )}
               <button
-                onClick={handleReset}
-                className="text-xs font-mono text-zinc-700 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-2 border border-zinc-400 bg-white hover:bg-zinc-50 cursor-pointer shadow-sm"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs font-mono text-zinc-800 hover:text-zinc-950 flex items-center gap-1.5 px-3.5 py-2 border border-zinc-400 bg-white hover:bg-zinc-50 cursor-pointer shadow-sm"
               >
                 <Upload className="w-3.5 h-3.5" />
+                <span>Choose Another Photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="text-xs font-mono text-zinc-600 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-2 border border-zinc-300 bg-white hover:bg-zinc-50 cursor-pointer"
+              >
                 <span>{t.scannerResetBtn}</span>
               </button>
             </div>
@@ -317,7 +441,7 @@ export const BiosecurityScanner: React.FC = () => {
         {/* Live API Response: REJECTION CASE ("REJECTED_INVALID") */}
         {scanResult && !isScanning && scanResult.status === 'REJECTED_INVALID' && (
           <div className="mt-4">
-            <div className="bg-red-50 border border-red-300 text-red-800 font-mono p-5 sm:p-6 text-left shadow-[4px_4px_0px_0px_rgba(220,38,38,0.2)]">
+            <div className="bg-red-50 border-2 border-red-400 text-red-800 font-mono p-5 sm:p-6 text-left shadow-[4px_4px_0px_0px_rgba(220,38,38,0.25)]">
               <div className="flex items-start gap-3">
                 <XCircle className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
                 <div className="w-full">
@@ -331,7 +455,7 @@ export const BiosecurityScanner: React.FC = () => {
                       </h4>
                     </div>
                     <span className="self-start sm:self-auto font-mono text-xs bg-red-700 text-white px-2.5 py-1 font-bold">
-                      Match: {scanResult.confidence.toFixed(1)}%
+                      Parthenium Match: {scanResult.confidence.toFixed(1)}%
                     </span>
                   </div>
 
@@ -339,6 +463,20 @@ export const BiosecurityScanner: React.FC = () => {
                   <div className="p-3.5 bg-red-100/90 border border-red-300 font-mono text-xs sm:text-sm text-red-900 font-bold mb-3 leading-relaxed">
                     {t.rejectedBoxText}
                   </div>
+
+                  {/* Observed Visual Traits */}
+                  {scanResult.observedTraits && scanResult.observedTraits.length > 0 && (
+                    <div className="mb-3 flex flex-wrap gap-1.5">
+                      {scanResult.observedTraits.map((trait, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] font-mono bg-white text-red-900 border border-red-300 px-2 py-0.5"
+                        >
+                          {trait}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Scientific Details Grid */}
                   <div className="space-y-2 text-xs sm:text-sm text-red-800">
@@ -360,7 +498,8 @@ export const BiosecurityScanner: React.FC = () => {
                     <p className="leading-relaxed">
                       <strong className="font-mono text-red-950">Anaerobic Suitability:</strong>{' '}
                       <span className="font-bold text-red-700">
-                        {scanResult.anaerobicSuitability || 'REJECTED. Ineligible for anaerobic Kunapajala processing.'}
+                        {scanResult.anaerobicSuitability ||
+                          'REJECTED. Ineligible for anaerobic Kunapajala processing.'}
                       </span>
                     </p>
                   </div>
@@ -373,10 +512,27 @@ export const BiosecurityScanner: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-5 flex justify-center gap-3">
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs font-mono text-white bg-zinc-900 hover:bg-zinc-800 flex items-center gap-1.5 px-4 py-2 border border-zinc-950 cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Scan Another Photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="text-xs font-mono text-emerald-900 bg-emerald-50 hover:bg-emerald-100 flex items-center gap-1.5 px-3.5 py-2 border border-emerald-400 cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Take Photo</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleReset}
-                className="text-xs font-mono text-zinc-700 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-1.5 border border-zinc-400 bg-white hover:bg-zinc-50 cursor-pointer shadow-sm"
+                className="text-xs font-mono text-zinc-700 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-2 border border-zinc-400 bg-white hover:bg-zinc-50 cursor-pointer shadow-sm"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>{t.scannerResetBtn}</span>
@@ -403,7 +559,7 @@ export const BiosecurityScanner: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 mt-1 sm:mt-0">
                       <span className="font-mono text-xs bg-emerald-700 text-white px-3 py-1 font-bold shadow-xs">
-                        Confidence: {scanResult.confidence > 0 ? scanResult.confidence.toFixed(1) : '99.4'}%
+                        Match: {scanResult.confidence > 0 ? scanResult.confidence.toFixed(1) : '95.0'}%
                       </span>
                       <span className="font-mono text-[10px] bg-zinc-900 text-emerald-400 px-2 py-1 font-bold border border-emerald-600 hidden sm:inline-block">
                         VERIFIED_TARGET
@@ -411,11 +567,36 @@ export const BiosecurityScanner: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Growth Stage & Observed Morphological Traits */}
+                  {(scanResult.growthStage ||
+                    (scanResult.observedTraits && scanResult.observedTraits.length > 0)) && (
+                    <div className="mb-3 space-y-2">
+                      {scanResult.growthStage && (
+                        <div className="inline-flex items-center gap-1.5 bg-zinc-900 text-emerald-300 font-mono text-[11px] font-bold px-2.5 py-1 border border-zinc-950">
+                          <Sprout className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>STAGE: {scanResult.growthStage.toUpperCase()}</span>
+                        </div>
+                      )}
+                      {scanResult.observedTraits && scanResult.observedTraits.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {scanResult.observedTraits.map((trait, idx) => (
+                            <span
+                              key={idx}
+                              className="text-[11px] font-mono bg-white text-emerald-950 border border-emerald-400 px-2 py-0.5"
+                            >
+                              ✓ {trait}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Highlighted Toxin Degradation Status Telemetry Card */}
                   <div className="p-3.5 bg-white border border-emerald-400 font-mono text-xs sm:text-sm text-emerald-950 mb-3 space-y-1.5 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-emerald-100 pb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1 border-b border-emerald-100 pb-1">
                       <span className="font-bold text-emerald-900 uppercase">Toxin-Degradation Status:</span>
-                      <span className="text-emerald-700 font-bold">99.8% Lactone Hydrolysis Complete</span>
+                      <span className="text-emerald-700 font-bold">99.8% Lactone Hydrolysis Target</span>
                     </div>
                     <div className="text-[11px] text-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                       <div>
@@ -431,13 +612,20 @@ export const BiosecurityScanner: React.FC = () => {
                   <div className="space-y-2 text-xs sm:text-sm text-emerald-900">
                     <p className="leading-relaxed">
                       <strong className="font-mono text-emerald-950">Toxin Level:</strong>{' '}
-                      {scanResult.toxin_level || 'Class 3 Sesquiterpene Lactone (14.8 mg/g, 99.8% hydrolysis)'}
+                      {scanResult.toxin_level ||
+                        'Class 3 Sesquiterpene Lactone (14.8 mg/g, 99.8% hydrolysis)'}
                     </p>
                     <p className="leading-relaxed">
                       <strong className="font-mono text-emerald-950">Botanical Notes:</strong>{' '}
                       {scanResult.notes ||
                         'Alternate bipinnatifid dissection and glandular trichomes confirmed. Safe for anaerobic digestion.'}
                     </p>
+                    {scanResult.harvestAdvice && (
+                      <p className="leading-relaxed">
+                        <strong className="font-mono text-emerald-950">Field Harvest Guidance:</strong>{' '}
+                        {scanResult.harvestAdvice}
+                      </p>
+                    )}
                     <p className="leading-relaxed">
                       <strong className="font-mono text-emerald-950">Anaerobic Suitability:</strong>{' '}
                       {scanResult.anaerobicSuitability ||
@@ -461,10 +649,27 @@ export const BiosecurityScanner: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-5 flex justify-center gap-3">
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs font-mono text-white bg-zinc-900 hover:bg-zinc-800 flex items-center gap-1.5 px-4 py-2 border border-zinc-950 cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Scan Another Photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                className="text-xs font-mono text-emerald-900 bg-emerald-50 hover:bg-emerald-100 flex items-center gap-1.5 px-3.5 py-2 border border-emerald-400 cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Take Photo</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleReset}
-                className="text-xs font-mono text-zinc-600 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-1.5 border border-zinc-300 bg-white hover:bg-zinc-50 cursor-pointer"
+                className="text-xs font-mono text-zinc-600 hover:text-zinc-900 flex items-center gap-1.5 px-3 py-2 border border-zinc-300 bg-white hover:bg-zinc-50 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>{t.scannerResetBtn}</span>
@@ -472,7 +677,6 @@ export const BiosecurityScanner: React.FC = () => {
             </div>
           </div>
         )}
-
       </div>
     </section>
   );

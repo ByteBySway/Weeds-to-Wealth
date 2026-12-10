@@ -7,6 +7,7 @@ export interface Translations {
   tabCalculator: string;
   tabProtocol: string;
   tabMap: string;
+  tabDocSimplifier: string;
   exportPdfBtn: string;
   citationsMatrixBtn: string;
 
@@ -166,6 +167,28 @@ export interface Translations {
   pdfDocRef: string;
   pdfPrintPreviewBtn: string;
   pdfDownloadBtn: string;
+
+  // CrisisLens Farmer Document Simplifier
+  crisisLensBadge: string;
+  crisisLensTitle: string;
+  crisisLensSubtitle: string;
+  crisisLensCap1Title: string;
+  crisisLensCap1Desc: string;
+  crisisLensCap2Title: string;
+  crisisLensCap2Desc: string;
+  crisisLensCap3Title: string;
+  crisisLensCap3Desc: string;
+  crisisLensOpenNewTab: string;
+  crisisLensReload: string;
+  crisisLensExpand: string;
+  crisisLensStandard: string;
+  crisisLensLoading: string;
+  crisisLensFallbackHint: string;
+  crisisLensBannerKicker: string;
+  crisisLensBannerTitle: string;
+  crisisLensBannerDesc: string;
+  crisisLensBannerCta: string;
+  crisisLensFooterBtn: string;
 }
 
 export const TRANSLATIONS: Record<LanguageCode, Translations> = {
@@ -175,6 +198,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     tabCalculator: 'Formulation Engine',
     tabProtocol: 'AI Scanner',
     tabMap: 'Supply Map',
+    tabDocSimplifier: 'Doc Simplifier',
     exportPdfBtn: 'Export PDF Report',
     citationsMatrixBtn: 'IKS & Citations Matrix',
 
@@ -333,6 +357,33 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     projectedSavingsTitle: 'PROJECTED SEASONAL SAVINGS:',
     supplyMapTitle: 'PARTHENIUM GEO MAP & BIO-CONVERSION LOGISTICS',
     supplyMapSubtitle: 'Spatial tracking of invasive P. hysterophorus colonies across agricultural corridors. Real-time routing to decentralized hermetic Kunapajala bio-reactors.',
+
+    crisisLensBadge: 'COMPANION FARMER ACCESSIBILITY TOOL // CRISISLENS',
+    crisisLensTitle: 'Farmer Document & Letter Simplifier (CrisisLens)',
+    crisisLensSubtitle:
+      'Turns dense agricultural letters, government subsidy notices, soil health cards, fertilizer advisories, and official circulars into clear, plain-language guidance farmers can act on immediately.',
+    crisisLensCap1Title: 'Reads Official Letters & Notices',
+    crisisLensCap1Desc:
+      'Upload or capture soil test reports, bank circulars, agricultural advisories, and Kunapajala safety handouts.',
+    crisisLensCap2Title: 'Removes Legal & Technical Jargon',
+    crisisLensCap2Desc:
+      'Translates dense bureaucratic or agronomic terminology into straightforward everyday language for rural farmers.',
+    crisisLensCap3Title: 'Farmer-First Action Steps',
+    crisisLensCap3Desc:
+      'Highlights key deadlines, required documents, dosage alerts, and clear next steps at a glance.',
+    crisisLensOpenNewTab: 'Open CrisisLens in New Tab',
+    crisisLensReload: 'Reload Embed',
+    crisisLensExpand: 'Expanded View',
+    crisisLensStandard: 'Standard View',
+    crisisLensLoading: 'Loading CrisisLens Workspace...',
+    crisisLensFallbackHint:
+      'If your browser restricts embedded frames or camera uploads inside this view, launch CrisisLens directly in a dedicated tab.',
+    crisisLensBannerKicker: 'FARMER DOCUMENT & LETTER ACCESSIBILITY',
+    crisisLensBannerTitle: 'Need help reading official farm letters, subsidy notices, or soil reports?',
+    crisisLensBannerDesc:
+      'Launch CrisisLens Doc Simplifier to break down complex agricultural paperwork and circulars into simple, actionable farmer guidance.',
+    crisisLensBannerCta: 'Launch CrisisLens Doc Simplifier',
+    crisisLensFooterBtn: 'CrisisLens Farmer Doc Simplifier',
   },
   HI: {
     appName: 'खरपतवार से समृद्धि',
@@ -340,6 +391,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     tabCalculator: 'फॉर्मूलेशन इंजन',
     tabProtocol: 'एआई स्कैनर',
     tabMap: 'सप्लाई मैप',
+    tabDocSimplifier: 'दस्तावेज़ सरलता',
     exportPdfBtn: 'पीडीएफ रिपोर्ट निर्यात',
     citationsMatrixBtn: '📜 आईकेएस उद्धरण मैट्रिक्स',
 
@@ -498,6 +550,33 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     projectedSavingsTitle: 'प्रत्याशित मौसमी बचत:',
     supplyMapTitle: 'पार्थेनियम भू-मानचित्र एवं जैव-रूपांतरण रसद',
     supplyMapSubtitle: 'कृषि गलियारों में आक्रामक पार्थेनियम कॉलोनियों की स्थानिक ट्रैकिंग। विकेंद्रीकृत कुणपजल बायो-रिएक्टरों के लिए वास्तविक समय रूटिंग।',
+
+    crisisLensBadge: 'किसान दस्तावेज़ सुगम्यता उपकरण // क्राइसिसलेंस',
+    crisisLensTitle: 'किसान दस्तावेज़ एवं पत्र सरलीकरण (CrisisLens)',
+    crisisLensSubtitle:
+      'कठिन कृषि पत्रों, सरकारी सब्सिडी नोटिस, मृदा स्वास्थ्य कार्ड, उर्वरक सलाह और आधिकारिक परिपत्रों को सरल, स्पष्ट भाषा में बदलता है ताकि किसान आसानी से समझ सकें।',
+    crisisLensCap1Title: 'आधिकारिक पत्र और नोटिस पढ़ता है',
+    crisisLensCap1Desc:
+      'मृदा परीक्षण रिपोर्ट, बैंक नोटिस, सरकारी योजना पत्र और कुणपजल सुरक्षा निर्देश आसानी से स्कैन करें।',
+    crisisLensCap2Title: 'कठिन तकनीकी व कानूनी भाषा हटाता है',
+    crisisLensCap2Desc:
+      'जटिल प्रशासनिक और कृषि शब्दावली को ग्रामीण किसानों के लिए रोज़मर्रा की आसान भाषा में समझाता है।',
+    crisisLensCap3Title: 'किसानों के लिए स्पष्ट अगले कदम',
+    crisisLensCap3Desc:
+      'महत्वपूर्ण तिथियाँ, आवश्यक दस्तावेज़, मात्रा संबंधी चेतावनी और अगले कदम एक नज़र में दिखाता है।',
+    crisisLensOpenNewTab: 'नए टैब में CrisisLens खोलें',
+    crisisLensReload: 'रीलोड करें',
+    crisisLensExpand: 'विस्तृत दृश्य',
+    crisisLensStandard: 'सामान्य दृश्य',
+    crisisLensLoading: 'CrisisLens कार्यक्षेत्र लोड हो रहा है...',
+    crisisLensFallbackHint:
+      'यदि आपका ब्राउज़र एम्बेड या कैमरा अपलोड को रोकता है, तो नीचे दिए लिंक से सीधे नए टैब में CrisisLens खोलें।',
+    crisisLensBannerKicker: 'किसान दस्तावेज़ एवं पत्र सुगम्यता',
+    crisisLensBannerTitle: 'क्या आपको सरकारी कृषि पत्र, सब्सिडी नोटिस या मिट्टी रिपोर्ट पढ़ने में मदद चाहिए?',
+    crisisLensBannerDesc:
+      'जटिल कृषि कागज़ात और नोटिस को सरल, समझने योग्य चरणों में बदलने के लिए CrisisLens डॉक सिम्प्लिफायर खोलें।',
+    crisisLensBannerCta: 'CrisisLens डॉक सिम्प्लिफायर खोलें',
+    crisisLensFooterBtn: 'CrisisLens किसान दस्तावेज़ सरलता',
   },
   OD: {
     appName: 'ଅନାବନା ଘାସରୁ ଧନ',
@@ -505,6 +584,7 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     tabCalculator: 'ଫର୍ମୁଲେସନ ଇଞ୍ଜିନ',
     tabProtocol: 'ଏଆଇ ସ୍କାନର',
     tabMap: 'ଯୋଗାଣ ମାନଚିତ୍ର',
+    tabDocSimplifier: 'ନଥି ସରଳୀକରଣ',
     exportPdfBtn: 'ପିଡିଏଫ ରିପୋର୍ଟ ଡାଉନଲୋଡ',
     citationsMatrixBtn: '📜 ଆଇକେଏସ ପ୍ରମାଣ ମାଟ୍ରିକ୍ସ',
 
@@ -663,5 +743,32 @@ export const TRANSLATIONS: Record<LanguageCode, Translations> = {
     projectedSavingsTitle: 'ଆକଳିତ ଋତୁକାଳୀନ ବଞ୍ଚତ:',
     supplyMapTitle: 'ପାର୍ଥେନିୟମ ଭୂ-ମାନଚିତ୍ର ଓ ଜୈବ-ରୂପାନ୍ତରଣ ପରିବହନ ବ୍ୟବସ୍ଥା',
     supplyMapSubtitle: 'କୃଷି କ୍ଷେତ୍ରରେ କ୍ଷତିକାରକ ପାର୍ଥେନିୟମ ଅଞ୍ଚଳର ଲାଇଭ ଟ୍ରାକିଂ ଏବଂ କୁଣପଜଳ ବାୟୋ-ରିଆକ୍ଟରକୁ ପ୍ରେରଣ।',
+
+    crisisLensBadge: 'ଚାଷୀ ନଥି ସୁଗମତା ସାଧନ // କ୍ରାଇସିସଲେନ୍ସ',
+    crisisLensTitle: 'ଚାଷୀ ନଥି ଓ ଚିଠି ସରଳୀକରଣ (CrisisLens)',
+    crisisLensSubtitle:
+      'ଜଟିଳ କୃଷି ଚିଠି, ସରକାରୀ ସବସିଡି ନୋଟିସ, ମୃତ୍ତିକା ସ୍ୱାସ୍ଥ୍ୟ କାର୍ଡ ଓ ସାର ପରାମର୍ଶକୁ ସରଳ ଏବଂ ସ୍ପଷ୍ଟ ଭାଷାରେ ବୁଝାଇ ଚାଷୀଙ୍କୁ ସହଜରେ ପଦକ୍ଷେପ ନେବାରେ ସାହାଯ୍ୟ କରେ।',
+    crisisLensCap1Title: 'ସରକାରୀ ଚିଠି ଓ ନୋଟିସ ପଢ଼େ',
+    crisisLensCap1Desc:
+      'ମାଟି ପରୀକ୍ଷା ରିପୋର୍ଟ, ବ୍ୟାଙ୍କ ଚିଠି, ସବସିଡି ବିଜ୍ଞପ୍ତି ଏବଂ କୁଣପଜଳ ସୁରକ୍ଷା ନିର୍ଦ୍ଦେଶାବଳୀ ସହଜରେ ପଢ଼ନ୍ତୁ।',
+    crisisLensCap2Title: 'ଜଟିଳ ବୈଷୟିକ ଓ ଆଇନଗତ ଶବ୍ଦ ହଟାଏ',
+    crisisLensCap2Desc:
+      'କଠିନ ସରକାରୀ ଓ କୃଷି ଶବ୍ଦାବଳୀକୁ ଚାଷୀଙ୍କ ପାଇଁ ଦୈନନ୍ଦିନ ସରଳ ଭାଷାରେ ପରିଣତ କରେ।',
+    crisisLensCap3Title: 'ଚାଷୀଙ୍କ ପାଇଁ ସ୍ପଷ୍ଟ ପଦକ୍ଷେପ',
+    crisisLensCap3Desc:
+      'ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ତାରିଖ, ଆବଶ୍ୟକୀୟ କାଗଜପତ୍ର ଏବଂ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପକୁ ସ୍ପଷ୍ଟ ଭାବରେ ଦର୍ଶାଏ।',
+    crisisLensOpenNewTab: 'ନୂଆ ଟ୍ୟାବରେ CrisisLens ଖୋଲନ୍ତୁ',
+    crisisLensReload: 'ରିଲୋଡ କରନ୍ତୁ',
+    crisisLensExpand: 'ବଡ଼ ଦୃଶ୍ୟ',
+    crisisLensStandard: 'ସାଧାରଣ ଦୃଶ୍ୟ',
+    crisisLensLoading: 'CrisisLens ଲୋଡ ହେଉଛି...',
+    crisisLensFallbackHint:
+      'ଯଦି ଆପଣଙ୍କ ବ୍ରାଉଜର ଏମ୍ବେଡ କିମ୍ବା କ୍ୟାମେରା ଅନୁମତି ଅଟକାଏ, ତେବେ ସିଧାସଳଖ ନୂଆ ଟ୍ୟାବରେ CrisisLens ଖୋଲନ୍ତୁ।',
+    crisisLensBannerKicker: 'ଚାଷୀ ନଥି ଓ ଚିଠି ସରଳୀକରଣ',
+    crisisLensBannerTitle: 'ସରକାରୀ କୃଷି ଚିଠି, ସବସିଡି ନୋଟିସ କିମ୍ବା ମାଟି ରିପୋର୍ଟ ବୁଝିବାରେ ସାହାଯ୍ୟ ଦରକାର କି?',
+    crisisLensBannerDesc:
+      'ଜଟିଳ କୃଷି କାଗଜପତ୍ରକୁ ସରଳ ଓ ସ୍ପଷ୍ଟ ପଦକ୍ଷେପରେ ପରିଣତ କରିବା ପାଇଁ CrisisLens ଡକ ସିମ୍ପ୍ଲିଫାୟାର ଖୋଲନ୍ତୁ।',
+    crisisLensBannerCta: 'CrisisLens ଡକ ସିମ୍ପ୍ଲିଫାୟାର ଖୋଲନ୍ତୁ',
+    crisisLensFooterBtn: 'CrisisLens ଚାଷୀ ନଥି ସରଳୀକରଣ',
   },
 };

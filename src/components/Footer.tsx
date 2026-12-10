@@ -1,5 +1,6 @@
 import React from 'react';
-import { BarChart3, Microscope } from 'lucide-react';
+import { BarChart3, Microscope, FileText, ExternalLink } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface FooterProps {
   onOpenReport: (type: 'csv' | 'hussain') => void;
@@ -7,6 +8,7 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onOpenReport, onOpenIksMatrix }) => {
+  const { t } = useLanguage();
   return (
     <footer className="w-full border-t border-zinc-300 bg-white">
       {/* 3 Sharp Outline Buttons Section */}
@@ -40,6 +42,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReport, onOpenIksMatrix })
             <Microscope className="w-4 h-4 text-zinc-700" />
             <span>🔬 View Hussain et al. (2017) Toxicity Validation</span>
           </button>
+
+          <a
+            href="https://crisislens-ashen.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-emerald-700 bg-emerald-50 px-4 py-2.5 hover:bg-emerald-100 flex items-center gap-2 text-xs sm:text-sm font-medium text-emerald-950 shadow-[2px_2px_0px_0px_rgba(4,120,87,0.6)] active:translate-x-[1px] active:translate-y-[1px] transition-all whitespace-nowrap"
+          >
+            <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{t.crisisLensFooterBtn}</span>
+            <ExternalLink className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          </a>
         </div>
 
         <div className="mt-8 pt-4 border-t border-zinc-200 text-xs font-mono text-zinc-600">

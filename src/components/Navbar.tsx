@@ -24,6 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'calculator', label: t.tabCalculator },
     { id: 'protocol', label: t.tabProtocol },
     { id: 'map', label: t.tabMap },
+    { id: 'crisislens', label: t.tabDocSimplifier },
   ];
 
   return (
