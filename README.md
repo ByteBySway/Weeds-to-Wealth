@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="Weeds to Wealth Banner" width="100%" />
+</p>
+
 # Weeds to Wealth: Vrikshayurveda Kunapajala Biorefinery
 
 > **Vrikshayurveda Indigenous Knowledge Systems (IKS) | Circular Agro-Ecology & Mission LiFE**  
